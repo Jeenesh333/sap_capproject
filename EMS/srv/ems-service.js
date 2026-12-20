@@ -20,8 +20,21 @@ function round2(value) {
 module.exports = class EmployeeService extends cds.ApplicationService {
   async init() {
     const { Departments, Employees, LeaveRequests } = this.entities;
-    const { Departments: DbDepartments, Employees: DbEmployees, LeaveRequests: DbLeaveRequests } =
-      cds.entities('ems');
+    const {
+      Departments: DbDepartments,
+      Employees: DbEmployees,
+      LeaveRequests: DbLeaveRequests,
+      AuditLogs: DbAuditLogs,
+    } = cds.entities('ems');
+
+    const recordAudit = (req, action, entityName, entityId, details) =>
+      INSERT.into(DbAuditLogs).entries({
+        actor: req.user?.id || 'anonymous',
+        action,
+        entityName,
+        entityId: String(entityId),
+        details,
+      });
 
     this.after('READ', Employees, (results) => {
       if (!results) return;
@@ -53,6 +66,17 @@ module.exports = class EmployeeService extends cds.ApplicationService {
           return req.error(400, `Department ${data.department_ID} does not exist.`);
         }
       }
+    });
+
+    this.after('CREATE', Employees, async (result, req) => {
+      if (!result?.ID) return;
+      await recordAudit(
+        req,
+        'EMPLOYEE_CREATED',
+        'Employees',
+        result.ID,
+        `Created ${result.employeeId || result.ID} (${result.role})`
+      );
     });
 
     this.before('CREATE', LeaveRequests, async (req) => {
@@ -130,6 +154,13 @@ module.exports = class EmployeeService extends cds.ApplicationService {
 
       const note = req.data.note?.trim() || null;
       await UPDATE(DbLeaveRequests).set({ status: nextStatus, reviewerNote: note }).where({ ID: id });
+      await recordAudit(
+        req,
+        nextStatus === 'Approved' ? 'LEAVE_APPROVED' : 'LEAVE_DECLINED',
+        'LeaveRequests',
+        id,
+        `Status set to ${nextStatus}${note ? `: ${note}` : ''}`
+      );
       return SELECT.one.from(LeaveRequests).where({ ID: id });
     };
 
@@ -154,7 +185,15 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         return req.error(400, 'New salary cannot be lower than current salary.');
       }
 
-      await UPDATE(DbEmployees).set({ role: newRole, salary: round2(newSalary) }).where({ ID: id });
+      const roundedSalary = round2(newSalary);
+      await UPDATE(DbEmployees).set({ role: newRole, salary: roundedSalary }).where({ ID: id });
+      await recordAudit(
+        req,
+        'EMPLOYEE_PROMOTED',
+        'Employees',
+        id,
+        `${current.role} (${current.salary}) -> ${newRole} (${roundedSalary})`
+      );
       return SELECT.one.from(Employees).where({ ID: id });
     });
 

@@ -21,5 +21,28 @@
     "build": "cds build",
     "test": "node --test test/ems-service.test.js"
   },
+  "cds": {
+    "requires": {
+      "[development]": {
+        "auth": {
+          "kind": "mocked",
+          "users": {
+            "hr": {
+              "password": "hr",
+              "roles": ["HRAdmin", "Manager"]
+            },
+            "manager": {
+              "password": "manager",
+              "roles": ["Manager"]
+            },
+            "employee": {
+              "password": "employee",
+              "roles": ["Employee"]
+            }
+          }
+        }
+      }
+    }
+  },
   "private": true
 }

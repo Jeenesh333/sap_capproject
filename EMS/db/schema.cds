@@ -61,3 +61,12 @@ entity LeaveRequests : cuid, managed {
   status       : LeaveStatus;
   reviewerNote : String(200);
 }
+
+entity AuditLogs : cuid {
+  createdAt  : Timestamp @cds.on.insert: $now;
+  actor      : String(100) @mandatory;
+  action     : String(40) @mandatory;
+  entityName : String(60) @mandatory;
+  entityId   : String(64) @mandatory;
+  details    : String(500);
+}

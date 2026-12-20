@@ -82,3 +82,24 @@ annotate EmployeeService.LeaveRequests with @(
     ]
   }
 );
+
+annotate EmployeeService.AuditLogs with @(
+  title : 'Audit Logs',
+  UI    : {
+    HeaderInfo : {
+      TypeName       : 'Audit Log',
+      TypeNamePlural : 'Audit Logs',
+      Title          : { Value : action },
+      Description    : { Value : entityName }
+    },
+    SelectionFields : [action, entityName],
+    LineItem : [
+      { Value : createdAt,  Label : 'Timestamp' },
+      { Value : actor,      Label : 'Actor' },
+      { Value : action,     Label : 'Action' },
+      { Value : entityName, Label : 'Entity' },
+      { Value : entityId,   Label : 'Entity ID' },
+      { Value : details,    Label : 'Details' }
+    ]
+  }
+);
