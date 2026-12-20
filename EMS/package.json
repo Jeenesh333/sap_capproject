@@ -21,6 +21,7 @@
     "start": "cds-serve",
     "watch": "cds watch",
     "build": "cds build",
+    "openapi": "cds compile srv/ems-service.cds --to openapi -o docs",
     "test": "node --test test/ems-service.test.js"
   },
   "cds": {

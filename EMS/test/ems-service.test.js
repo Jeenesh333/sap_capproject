@@ -5,6 +5,8 @@ const cds = require('@sap/cds');
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const ENG_ID = '11111111-1111-4111-8111-111111111101';
+const HR_ID = '11111111-1111-4111-8111-111111111102';
+const FIN_ID = '11111111-1111-4111-8111-111111111103';
 const MAYA_ID = '22222222-2222-4222-8222-222222222202';
 const LIAM_ID = '22222222-2222-4222-8222-222222222203';
 const PENDING_LEAVE_ID = '33333333-3333-4333-8333-333333333301';
@@ -16,7 +18,9 @@ const AUTH = {
 };
 
 let server;
+let rootUrl;
 let baseUrl;
+let createdEmployeeId;
 
 async function api(method, urlPath, { body, auth } = {}) {
   const headers = {};
@@ -44,7 +48,8 @@ describe('EMS EmployeeService API', () => {
     cds.db = db;
     server = await cds.server({ port: 0, root: PROJECT_ROOT });
     const addr = server.address();
-    baseUrl = `http://127.0.0.1:${addr.port}/api/ems`;
+    rootUrl = `http://127.0.0.1:${addr.port}`;
+    baseUrl = `${rootUrl}/api/ems`;
   });
 
   after(async () => {
@@ -54,6 +59,14 @@ describe('EMS EmployeeService API', () => {
     if (cds.db?.disconnect) {
       await cds.db.disconnect();
     }
+  });
+
+  it('serves the EMS web dashboard HTML at /', async () => {
+    const res = await fetch(`${rootUrl}/`);
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('EMS — Employee Management System'));
+    assert.ok(html.includes('employees-table'));
   });
 
   it('rejects unauthenticated requests with 401', async () => {
@@ -93,17 +106,49 @@ describe('EMS EmployeeService API', () => {
     const empSummary = await api('GET', '/departmentSummary()', { auth: AUTH.employee });
     assert.equal(empSummary.status, 403);
 
+    const empUpcoming = await api('GET', '/upcomingLeaves(daysAhead=30)', { auth: AUTH.employee });
+    assert.equal(empUpcoming.status, 403);
+
     const mgrPromote = await api('POST', `/Employees(${MAYA_ID})/EmployeeService.promote`, {
       auth: AUTH.manager,
       body: { newRole: 'Staff Engineer', newSalary: 130000 },
     });
     assert.equal(mgrPromote.status, 403);
 
+    const mgrTransfer = await api('POST', `/Employees(${MAYA_ID})/EmployeeService.transfer`, {
+      auth: AUTH.manager,
+      body: { newDepartment: FIN_ID, reason: 'Reorg' },
+    });
+    assert.equal(mgrTransfer.status, 403);
+
+    const mgrTerminate = await api('POST', `/Employees(${MAYA_ID})/EmployeeService.terminate`, {
+      auth: AUTH.manager,
+      body: { reason: 'Test' },
+    });
+    assert.equal(mgrTerminate.status, 403);
+
     const mgrAudit = await api('GET', '/AuditLogs', { auth: AUTH.manager });
     assert.equal(mgrAudit.status, 403);
   });
 
-  it('creates a valid employee as HRAdmin and rejects invalid email or salary', async () => {
+  it('validates department fields and blocks deleting occupied departments', async () => {
+    const negBudget = await api('POST', '/Departments', {
+      auth: AUTH.hr,
+      body: { code: 'BAD', name: 'Bad Dept', budget: -500 },
+    });
+    assert.equal(negBudget.status, 400);
+
+    const blankCode = await api('POST', '/Departments', {
+      auth: AUTH.hr,
+      body: { code: '   ', name: 'No Code', budget: 1000 },
+    });
+    assert.equal(blankCode.status, 400);
+
+    const deleteOccupied = await api('DELETE', `/Departments(${ENG_ID})`, { auth: AUTH.hr });
+    assert.equal(deleteOccupied.status, 409);
+  });
+
+  it('creates a valid employee as HRAdmin and rejects invalid fields or Terminated status', async () => {
     const badEmail = await api('POST', '/Employees', {
       auth: AUTH.hr,
       body: {
@@ -134,6 +179,37 @@ describe('EMS EmployeeService API', () => {
     });
     assert.equal(badSalary.status, 400);
 
+    const badHireDate = await api('POST', '/Employees', {
+      auth: AUTH.hr,
+      body: {
+        employeeId: 'EMP-9003',
+        firstName: 'Test',
+        lastName: 'User',
+        email: 'bad.date@example.com',
+        role: 'Engineer',
+        hireDate: '2026-02-30',
+        salary: 70000,
+        department_ID: ENG_ID,
+      },
+    });
+    assert.equal(badHireDate.status, 400);
+
+    const badStatus = await api('POST', '/Employees', {
+      auth: AUTH.hr,
+      body: {
+        employeeId: 'EMP-9004',
+        firstName: 'Test',
+        lastName: 'User',
+        email: 'bad.status@example.com',
+        role: 'Engineer',
+        status: 'Terminated',
+        hireDate: '2026-01-10',
+        salary: 70000,
+        department_ID: ENG_ID,
+      },
+    });
+    assert.equal(badStatus.status, 400);
+
     const ok = await api('POST', '/Employees', {
       auth: AUTH.hr,
       body: {
@@ -150,6 +226,13 @@ describe('EMS EmployeeService API', () => {
     assert.equal(ok.status, 201);
     assert.equal(ok.data.status, 'Active');
     assert.equal(ok.data.fullName, 'Priya Nair');
+    createdEmployeeId = ok.data.ID;
+
+    const directTerminate = await api('PATCH', `/Employees(${createdEmployeeId})`, {
+      auth: AUTH.hr,
+      body: { status: 'Terminated' },
+    });
+    assert.equal(directTerminate.status, 400);
   });
 
   it('computes leave days and rejects invalid ranges, overlaps, and status patching', async () => {
@@ -212,6 +295,31 @@ describe('EMS EmployeeService API', () => {
       body: { note: 'Too late' },
     });
     assert.equal(repeat.status, 409);
+
+    const editApproved = await api('PATCH', `/LeaveRequests(${PENDING_LEAVE_ID})`, {
+      auth: AUTH.employee,
+      body: { reason: 'Changed after approval' },
+    });
+    assert.equal(editApproved.status, 409);
+  });
+
+  it('returns employeeLeaveBalance and upcomingLeaves analytics', async () => {
+    const balance = await api('GET', `/employeeLeaveBalance(employeeId='EMP-1002',year=2026)`, {
+      auth: AUTH.employee,
+    });
+    assert.equal(balance.status, 200);
+    assert.equal(balance.data.annualAllowance, 20);
+    assert.equal(balance.data.usedApprovedDays, 3);
+    assert.equal(balance.data.remainingDays, 17);
+
+    const badYear = await api('GET', `/employeeLeaveBalance(employeeId='EMP-1002',year=1990)`, {
+      auth: AUTH.employee,
+    });
+    assert.equal(badYear.status, 400);
+
+    const upcoming = await api('GET', '/upcomingLeaves(daysAhead=30)', { auth: AUTH.manager });
+    assert.equal(upcoming.status, 200);
+    assert.ok(upcoming.data.value.some((item) => item.employeeId === 'EMP-1002'));
   });
 
   it('promotes an employee as HRAdmin and rejects pay cuts', async () => {
@@ -230,18 +338,79 @@ describe('EMS EmployeeService API', () => {
     assert.equal(Number(promoted.data.salary), 130000);
   });
 
-  it('returns department headcount and budget summary for Manager', async () => {
+  it('transfers an employee between departments and rejects same-department transfer', async () => {
+    const sameDept = await api('POST', `/Employees(${createdEmployeeId})/EmployeeService.transfer`, {
+      auth: AUTH.hr,
+      body: { newDepartment: ENG_ID, reason: 'No-op' },
+    });
+    assert.equal(sameDept.status, 409);
+
+    const transferred = await api('POST', `/Employees(${createdEmployeeId})/EmployeeService.transfer`, {
+      auth: AUTH.hr,
+      body: { newDepartment: HR_ID, reason: 'QA automation rotation' },
+    });
+    assert.equal(transferred.status, 200);
+    assert.equal(transferred.data.department_ID, HR_ID);
+  });
+
+  it('terminates an employee and auto-declines open pending leave requests', async () => {
+    const leave = await api('POST', '/LeaveRequests', {
+      auth: AUTH.employee,
+      body: {
+        employee_ID: createdEmployeeId,
+        type: 'Annual',
+        startDate: '2027-02-01',
+        endDate: '2027-02-03',
+        reason: 'Future trip',
+      },
+    });
+    assert.equal(leave.status, 201);
+
+    const terminated = await api('POST', `/Employees(${createdEmployeeId})/EmployeeService.terminate`, {
+      auth: AUTH.hr,
+      body: { reason: 'End of contract' },
+    });
+    assert.equal(terminated.status, 200);
+    assert.equal(terminated.data.status, 'Terminated');
+
+    const updatedLeave = await api('GET', `/LeaveRequests(${leave.data.ID})`, { auth: AUTH.hr });
+    assert.equal(updatedLeave.data.status, 'Rejected');
+    assert.equal(updatedLeave.data.reviewerNote, 'Auto-declined due to employee termination');
+
+    const repeatTerm = await api('POST', `/Employees(${createdEmployeeId})/EmployeeService.terminate`, {
+      auth: AUTH.hr,
+      body: { reason: 'Again' },
+    });
+    assert.equal(repeatTerm.status, 409);
+
+    const blockedLeave = await api('POST', '/LeaveRequests', {
+      auth: AUTH.employee,
+      body: {
+        employee_ID: createdEmployeeId,
+        type: 'Sick',
+        startDate: '2027-03-01',
+        endDate: '2027-03-01',
+        reason: 'After offboarding',
+      },
+    });
+    assert.equal(blockedLeave.status, 409);
+  });
+
+  it('returns enriched department headcount, average salary, and budget utilization summary', async () => {
     const { status, data } = await api('GET', '/departmentSummary()', { auth: AUTH.manager });
     assert.equal(status, 200);
     const eng = data.value.find((d) => d.departmentCode === 'ENG');
     assert.ok(eng);
-    assert.equal(eng.headcount, 4); // 3 seeded + Priya Nair
-    assert.equal(eng.activeCount, 3); // Noah is OnLeave
-    assert.equal(Number(eng.totalSalary), 440000); // 135k + 130k (promoted) + 95k + 80k
-    assert.equal(Number(eng.remainingBudget), 10000);
+    // Aarav (135k), Maya (130k promoted), Noah (95k OnLeave) — Priya was transferred & terminated
+    assert.equal(eng.headcount, 3);
+    assert.equal(eng.activeCount, 2);
+    assert.equal(Number(eng.totalSalary), 360000);
+    assert.equal(Number(eng.averageSalary), 120000);
+    assert.equal(Number(eng.remainingBudget), 90000);
+    assert.equal(Number(eng.budgetUtilizationPct), 80);
   });
 
-  it('records audit log entries visible to HRAdmin', async () => {
+  it('records all audit log entries visible to HRAdmin', async () => {
     const { status, data } = await api('GET', '/AuditLogs', { auth: AUTH.hr });
     assert.equal(status, 200);
 
@@ -249,5 +418,7 @@ describe('EMS EmployeeService API', () => {
     assert.equal(byAction.get('EMPLOYEE_CREATED')?.actor, 'hr');
     assert.equal(byAction.get('LEAVE_APPROVED')?.actor, 'manager');
     assert.equal(byAction.get('EMPLOYEE_PROMOTED')?.actor, 'hr');
+    assert.equal(byAction.get('EMPLOYEE_TRANSFERRED')?.actor, 'hr');
+    assert.equal(byAction.get('EMPLOYEE_TERMINATED')?.actor, 'hr');
   });
 });

@@ -9,26 +9,29 @@ An open-source reference repository built with the [SAP Cloud Application Progra
 
 | Folder | Description |
 | --- | --- |
-| [`EMS/`](./EMS) | **Employee Management System** — CAP v9 reference service showing domain modeling, input validation, leave approval workflows, promotions, role-based access control (`@requires`/`@restrict`), transactional audit logging, department payroll summaries, Fiori annotations, `requests.http`, and automated `node:test` integration tests. |
-| [`my-bookshop/`](./my-bookshop) | Earlier CAP starter project demonstrating basic catalog modeling, validation, and dynamic read handlers. |
+| [`EMS/`](./EMS) | **Employee Management System** — CAP v9 reference service with departments, employees, lifecycle actions (`promote`, `transfer`, `terminate`), leave request workflows, RBAC (`@requires`/`@restrict`), transactional audit logs, HR analytics (`departmentSummary`, `employeeLeaveBalance`, `upcomingLeaves`), an exported OpenAPI 3.0.2 spec, a zero-dependency web dashboard, Fiori annotations, `requests.http`, and automated `node:test` integration tests. |
+| [`my-bookshop/`](./my-bookshop) | Earlier CAP starter project demonstrating basic catalog modeling, input validation, rounded overstock pricing, and unit tests. |
 
 ## What `EMS` Demonstrates for SAP CAP Developers
 
+- **Full employee lifecycle**: create, validate, promote, transfer across departments, and terminate (with automatic rejection of open pending leaves).
+- **Role-based authorization (RBAC)**: separates `Employee`, `Manager`, and `HRAdmin` access with `[development]` mocked users so anyone can clone and test `401`/`403`/`200` flows immediately.
+- **Transactional audit trail**: `AuditLogs` records actor, action, entity, and details for employee creation, promotions, transfers, terminations, and leave decisions.
+- **Leave workflows & HR analytics**: overlap detection, status-patch blocking, annual leave balances, upcoming leave forecasts, average salary, and department budget utilization.
+- **Zero-dependency dashboard & OpenAPI**: visit `http://localhost:4004/` for an interactive HTML dashboard or open [`EMS/docs/EmployeeService.openapi3.json`](./EMS/docs/EmployeeService.openapi3.json).
 - **Zero-extra-dependency integration testing** using Node's built-in `node:test` + `fetch` against an in-memory SQLite CAP server.
-- **Role-based authorization (RBAC)** separating `Employee`, `Manager`, and `HRAdmin` access with `[development]` mocked users so anyone can clone and test `401`/`403`/`200` flows immediately.
-- **Transactional audit trail** (`AuditLogs`) recording who created, promoted, approved, or declined records.
-- **Domain workflow integrity**: automatic inclusive day calculation, overlap prevention, and protection against direct status patching.
-- **Ready-to-use API exploration** via [`EMS/requests.http`](./EMS/requests.http) and Fiori preview annotations.
 
 ## Architecture (`EMS`)
 
 ```mermaid
 flowchart LR
-  Client["OData V4 Client / Fiori Preview / requests.http"] -->|Basic Auth in dev| Auth["CAP Auth (@requires / @restrict)"]
+  UI["Web Dashboard (app/index.html) / Fiori Preview / requests.http"] -->|Basic Auth in dev| Auth["CAP Auth (@requires / @restrict)"]
   Auth --> Service["EmployeeService (/api/ems)"]
-  Service --> Validation["Validation & Workflow Handlers"]
+  Service --> Validation["Validation & Lifecycle Handlers"]
+  Service --> Analytics["HR Analytics Functions"]
   Service --> Audit["AuditLogger"]
   Validation --> DB[("SQLite (in-memory / local)")]
+  Analytics --> DB
   Audit --> DB
 ```
 
@@ -41,15 +44,11 @@ cd EMS
 npm ci
 npm test
 npm run build
+npm run openapi
 npm start
 ```
 
-For live reload and the built-in Fiori preview while developing:
-
-```bash
-cd EMS
-npm run watch
-```
+Open `http://localhost:4004` to use the interactive EMS dashboard (switch between `hr`, `manager`, and `employee` dev users right in the header).
 
 See [`EMS/README.md`](./EMS/README.md) for mocked development credentials, endpoints, and example `curl` commands.
 

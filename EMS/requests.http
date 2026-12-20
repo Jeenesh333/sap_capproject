@@ -52,7 +52,34 @@ Content-Type: application/json
   "newSalary": 130000
 }
 
-### Department headcount and budget summary (Manager or HRAdmin)
+### Transfer employee to another department (HRAdmin only)
+POST {{baseUrl}}/Employees(22222222-2222-4222-8222-222222222202)/EmployeeService.transfer
+Authorization: Basic hr hr
+Content-Type: application/json
+
+{
+  "newDepartment": "11111111-1111-4111-8111-111111111103",
+  "reason": "Cross-functional project rotation"
+}
+
+### Terminate employee and auto-decline open pending leaves (HRAdmin only)
+POST {{baseUrl}}/Employees(22222222-2222-4222-8222-222222222205)/EmployeeService.terminate
+Authorization: Basic hr hr
+Content-Type: application/json
+
+{
+  "reason": "Contract completed"
+}
+
+### Employee annual leave balance (authenticated user)
+GET {{baseUrl}}/employeeLeaveBalance(employeeId='EMP-1002',year=2026)
+Authorization: Basic employee employee
+
+### Upcoming approved leaves in next 30 days (Manager or HRAdmin)
+GET {{baseUrl}}/upcomingLeaves(daysAhead=30)
+Authorization: Basic manager manager
+
+### Department headcount, average salary, and budget utilization (Manager or HRAdmin)
 GET {{baseUrl}}/departmentSummary()
 Authorization: Basic manager manager
 

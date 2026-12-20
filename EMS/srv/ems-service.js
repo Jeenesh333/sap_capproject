@@ -2,6 +2,7 @@ const cds = require('@sap/cds');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const ANNUAL_LEAVE_ALLOWANCE = 20;
 
 function extractId(param) {
   return typeof param === 'object' && param !== null ? param.ID : param;
@@ -13,8 +14,16 @@ function parseIsoDate(value) {
   return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value ? null : d;
 }
 
+function formatUtcDate(date) {
+  return date.toISOString().slice(0, 10);
+}
+
 function round2(value) {
   return Math.round(Number(value) * 100) / 100;
+}
+
+function fullNameOf(emp) {
+  return [emp.firstName, emp.lastName].filter(Boolean).join(' ');
 }
 
 module.exports = class EmployeeService extends cds.ApplicationService {
@@ -36,13 +45,60 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         details,
       });
 
+    // Departments validation & referential integrity
+    this.before(['CREATE', 'UPDATE'], Departments, (req) => {
+      const { code, name, budget } = req.data;
+      if (code !== undefined && !String(code).trim()) {
+        return req.error(400, 'Department code cannot be empty.');
+      }
+      if (name !== undefined && !String(name).trim()) {
+        return req.error(400, 'Department name cannot be empty.');
+      }
+      if (budget !== undefined) {
+        const value = Number(budget);
+        if (!Number.isFinite(value) || value < 0) {
+          return req.error(400, 'Department budget cannot be negative.');
+        }
+      }
+    });
+
+    this.before('DELETE', Departments, async (req) => {
+      const id = extractId(req.params[0]) || req.data.ID;
+      const assigned = await SELECT.one
+        .from(DbEmployees)
+        .columns('ID')
+        .where({ department_ID: id, status: { '!=': 'Terminated' } });
+      if (assigned) {
+        return req.error(409, 'Cannot delete a department that still has active or on-leave employees.');
+      }
+    });
+
+    // Employees virtual fields, validation, and lifecycle handlers
     this.after('READ', Employees, (results) => {
       if (!results) return;
       const rows = Array.isArray(results) ? results : [results];
       for (const row of rows) {
         if (row.firstName || row.lastName) {
-          row.fullName = [row.firstName, row.lastName].filter(Boolean).join(' ');
+          row.fullName = fullNameOf(row);
         }
+      }
+    });
+
+    this.before('CREATE', Employees, (req) => {
+      if (req.data.status === 'Terminated') {
+        return req.error(400, 'Cannot create an employee with status Terminated.');
+      }
+    });
+
+    this.before('UPDATE', Employees, async (req) => {
+      const id = extractId(req.params[0]) || req.data.ID;
+      const existing = await SELECT.one.from(DbEmployees).columns('ID', 'status').where({ ID: id });
+      if (!existing) return req.error(404, 'Employee not found.');
+      if (existing.status === 'Terminated') {
+        return req.error(409, 'Cannot modify a terminated employee.');
+      }
+      if (req.data.status === 'Terminated') {
+        return req.error(400, 'Use the terminate action to offboard an employee.');
       }
     });
 
@@ -51,6 +107,10 @@ module.exports = class EmployeeService extends cds.ApplicationService {
 
       if (data.email !== undefined && !EMAIL_RE.test(String(data.email).trim())) {
         return req.error(400, 'Please provide a valid email address.');
+      }
+
+      if (data.hireDate !== undefined && !parseIsoDate(data.hireDate)) {
+        return req.error(400, 'Hire date must use YYYY-MM-DD format.');
       }
 
       if (data.salary !== undefined) {
@@ -79,6 +139,7 @@ module.exports = class EmployeeService extends cds.ApplicationService {
       );
     });
 
+    // LeaveRequests validation & workflow
     this.before('CREATE', LeaveRequests, async (req) => {
       if (req.data.status && req.data.status !== 'Pending') {
         return req.error(400, 'New leave requests must start with status Pending.');
@@ -167,6 +228,7 @@ module.exports = class EmployeeService extends cds.ApplicationService {
     this.on('approve', LeaveRequests, (req) => transitionLeave(req, 'Approved'));
     this.on('decline', LeaveRequests, (req) => transitionLeave(req, 'Rejected'));
 
+    // Employee actions
     this.on('promote', Employees, async (req) => {
       const id = extractId(req.params[0]);
       const current = await SELECT.one.from(DbEmployees).where({ ID: id });
@@ -197,6 +259,71 @@ module.exports = class EmployeeService extends cds.ApplicationService {
       return SELECT.one.from(Employees).where({ ID: id });
     });
 
+    this.on('transfer', Employees, async (req) => {
+      const id = extractId(req.params[0]);
+      const current = await SELECT.one.from(DbEmployees).where({ ID: id });
+      if (!current) return req.error(404, 'Employee not found.');
+      if (current.status === 'Terminated') {
+        return req.error(409, 'Cannot transfer a terminated employee.');
+      }
+
+      const newDepartmentId = req.data.newDepartment;
+      if (!newDepartmentId) return req.error(400, 'Target department is required.');
+      if (newDepartmentId === current.department_ID) {
+        return req.error(409, 'Employee is already in the target department.');
+      }
+
+      const [oldDept, newDept] = await Promise.all([
+        current.department_ID
+          ? SELECT.one.from(DbDepartments).columns('code').where({ ID: current.department_ID })
+          : null,
+        SELECT.one.from(DbDepartments).columns('ID', 'code').where({ ID: newDepartmentId }),
+      ]);
+      if (!newDept) return req.error(400, `Department ${newDepartmentId} does not exist.`);
+
+      const reason = req.data.reason?.trim() || null;
+      await UPDATE(DbEmployees).set({ department_ID: newDept.ID }).where({ ID: id });
+      await recordAudit(
+        req,
+        'EMPLOYEE_TRANSFERRED',
+        'Employees',
+        id,
+        `${oldDept?.code || 'NONE'} -> ${newDept.code}${reason ? `: ${reason}` : ''}`
+      );
+      return SELECT.one.from(Employees).where({ ID: id });
+    });
+
+    this.on('terminate', Employees, async (req) => {
+      const id = extractId(req.params[0]);
+      const current = await SELECT.one.from(DbEmployees).where({ ID: id });
+      if (!current) return req.error(404, 'Employee not found.');
+      if (current.status === 'Terminated') {
+        return req.error(409, 'Employee is already terminated.');
+      }
+
+      const reason = req.data.reason?.trim() || null;
+      const pendingLeaves = await SELECT.from(DbLeaveRequests)
+        .columns('ID')
+        .where({ employee_ID: id, status: 'Pending' });
+
+      await UPDATE(DbEmployees).set({ status: 'Terminated' }).where({ ID: id });
+      if (pendingLeaves.length > 0) {
+        await UPDATE(DbLeaveRequests)
+          .set({ status: 'Rejected', reviewerNote: 'Auto-declined due to employee termination' })
+          .where({ employee_ID: id, status: 'Pending' });
+      }
+
+      await recordAudit(
+        req,
+        'EMPLOYEE_TERMINATED',
+        'Employees',
+        id,
+        `Terminated ${current.employeeId} (auto-declined ${pendingLeaves.length} pending leave request(s))${reason ? `: ${reason}` : ''}`
+      );
+      return SELECT.one.from(Employees).where({ ID: id });
+    });
+
+    // Analytics & Reporting functions
     this.on('departmentSummary', async () => {
       const [departments, employees] = await Promise.all([
         SELECT.from(Departments).orderBy('code'),
@@ -207,7 +334,9 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         const members = employees.filter((e) => e.department_ID === dept.ID && e.status !== 'Terminated');
         const activeCount = members.filter((e) => e.status === 'Active').length;
         const totalSalary = round2(members.reduce((sum, e) => sum + Number(e.salary || 0), 0));
+        const averageSalary = members.length ? round2(totalSalary / members.length) : 0;
         const budget = round2(dept.budget || 0);
+        const budgetUtilizationPct = budget > 0 ? round2((totalSalary / budget) * 100) : 0;
 
         return {
           departmentCode: dept.code,
@@ -215,8 +344,91 @@ module.exports = class EmployeeService extends cds.ApplicationService {
           headcount: members.length,
           activeCount,
           totalSalary,
+          averageSalary,
           budget,
           remainingBudget: round2(budget - totalSalary),
+          budgetUtilizationPct,
+        };
+      });
+    });
+
+    this.on('employeeLeaveBalance', async (req) => {
+      const employeeId = req.data.employeeId?.trim();
+      if (!employeeId) return req.error(400, 'employeeId is required.');
+
+      const year = req.data.year ?? new Date().getUTCFullYear();
+      if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+        return req.error(400, 'year must be an integer between 2000 and 2100.');
+      }
+
+      const employee = await SELECT.one
+        .from(DbEmployees)
+        .columns('ID', 'employeeId', 'firstName', 'lastName')
+        .where({ employeeId });
+      if (!employee) return req.error(404, `Employee ${employeeId} not found.`);
+
+      const yearPrefix = `${year}-`;
+      const leaves = await SELECT.from(DbLeaveRequests)
+        .columns('type', 'startDate', 'days', 'status')
+        .where({ employee_ID: employee.ID, type: 'Annual' });
+
+      let usedApprovedDays = 0;
+      let pendingDays = 0;
+      for (const leave of leaves) {
+        if (!String(leave.startDate).startsWith(yearPrefix)) continue;
+        if (leave.status === 'Approved') usedApprovedDays += Number(leave.days || 0);
+        else if (leave.status === 'Pending') pendingDays += Number(leave.days || 0);
+      }
+
+      return {
+        employeeId: employee.employeeId,
+        fullName: fullNameOf(employee),
+        year,
+        annualAllowance: ANNUAL_LEAVE_ALLOWANCE,
+        usedApprovedDays,
+        pendingDays,
+        remainingDays: Math.max(0, ANNUAL_LEAVE_ALLOWANCE - usedApprovedDays),
+      };
+    });
+
+    this.on('upcomingLeaves', async (req) => {
+      const daysAhead = req.data.daysAhead ?? 30;
+      if (!Number.isInteger(daysAhead) || daysAhead < 1 || daysAhead > 365) {
+        return req.error(400, 'daysAhead must be an integer between 1 and 365.');
+      }
+
+      const now = new Date();
+      const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+      const cutoffUtc = new Date(todayUtc.getTime() + daysAhead * DAY_MS);
+      const todayStr = formatUtcDate(todayUtc);
+      const cutoffStr = formatUtcDate(cutoffUtc);
+
+      const [leaves, employees, departments] = await Promise.all([
+        SELECT.from(DbLeaveRequests)
+          .where({
+            status: 'Approved',
+            endDate: { '>=': todayStr },
+            startDate: { '<=': cutoffStr },
+          })
+          .orderBy('startDate'),
+        SELECT.from(DbEmployees).columns('ID', 'employeeId', 'firstName', 'lastName', 'department_ID'),
+        SELECT.from(DbDepartments).columns('ID', 'code'),
+      ]);
+
+      const empById = new Map(employees.map((e) => [e.ID, e]));
+      const deptCodeById = new Map(departments.map((d) => [d.ID, d.code]));
+
+      return leaves.map((leave) => {
+        const emp = empById.get(leave.employee_ID);
+        return {
+          leaveId: leave.ID,
+          employeeId: emp?.employeeId || null,
+          fullName: emp ? fullNameOf(emp) : null,
+          departmentCode: emp?.department_ID ? deptCodeById.get(emp.department_ID) || null : null,
+          type: leave.type,
+          startDate: leave.startDate,
+          endDate: leave.endDate,
+          days: leave.days,
         };
       });
     });

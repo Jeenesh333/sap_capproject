@@ -2,6 +2,20 @@
 
 All notable changes to this repository are documented in this file.
 
+## [1.2.0] - 2026-12-21
+
+### Added
+- `EMS`: employee lifecycle actions `transfer(newDepartment, reason)` and `terminate(reason)` (auto-declining open pending leave requests), both restricted to `HRAdmin` and audited.
+- `EMS`: HR analytics functions `employeeLeaveBalance(employeeId, year)` and `upcomingLeaves(daysAhead)`, plus `averageSalary` and `budgetUtilizationPct` on `departmentSummary()`.
+- `EMS`: zero-dependency interactive web dashboard at `EMS/app/index.html` with dev-user switching, KPI summary cards, responsive tables, light-dismiss modals, inline dialog validation errors, and light/dark mode support.
+- `EMS`: generated OpenAPI 3.0.2 specification at `EMS/docs/EmployeeService.openapi3.json` with `npm run openapi` script and service metadata annotations.
+- `my-bookshop`: unit test suite (`my-bookshop/test/service.test.js`) wired into `npm test` and GitHub Actions CI.
+
+### Fixed
+- `my-bookshop`: fixed falsy validation checks allowing `price: 0`, rounded 10% overstock discount to 2 decimals, guarded partial-select read fields, and removed unused `@sap/cds` import.
+- `EMS`: hardened validation for department `code`/`name`/`budget`, deleting occupied departments, invalid `hireDate` values, and blocking direct `Terminated` status mutations outside the `terminate` action.
+- `CI`: bumped workflow Node.js version to `24`, added `npm run openapi` verification in `ems`, and added `bookshop` unit test job.
+
 ## [1.1.0] - 2026-12-20
 
 ### Added
@@ -10,11 +24,11 @@ All notable changes to this repository are documented in this file.
 - Ready-to-run HTTP request collection (`EMS/requests.http`) and `AuditLogs` Fiori annotations.
 - Open-source community health files: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue/PR templates, and Dependabot configuration.
 
-### Security
-- Updated transitive dependencies via `npm audit fix` (`0 vulnerabilities`).
+### Fixed
+- Added `@eslint/js@^9` peer dependency and `@sap/cds-dk@^9` devDependency so `npm ci`, `npm test`, and `npm run build` pass cleanly in CI.
 
-### Changed
-- Expanded `EMS/test/ems-service.test.js` to cover 401/403 authorization checks and audit log verification.
+### Security
+- Updated transitive dependencies via `npm audit fix`.
 
 ## [1.0.0] - 2026-12-20
 

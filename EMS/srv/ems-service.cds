@@ -1,5 +1,8 @@
 using { ems } from '../db/schema';
 
+@title: 'Employee Management System API'
+@Core.Description: 'OData V4 API for departments, employees, leave workflows, RBAC, audit logging, and HR analytics.'
+@Core.LongDescription: 'Reference SAP CAP v9 service providing department and employee lifecycle management (create, promote, transfer, terminate), leave request approvals with overlap checks, transactional audit logs, payroll summaries, leave balance queries, and upcoming leave forecasts.'
 @requires: 'authenticated-user'
 service EmployeeService @(path: '/api/ems') {
   @restrict: [
@@ -18,6 +21,10 @@ service EmployeeService @(path: '/api/ems') {
   } actions {
     @requires: 'HRAdmin'
     action promote(newRole : String(80), newSalary : Decimal(10, 2)) returns Employees;
+    @requires: 'HRAdmin'
+    action transfer(newDepartment : UUID, reason : String(200)) returns Employees;
+    @requires: 'HRAdmin'
+    action terminate(reason : String(200)) returns Employees;
   };
 
   @restrict: [
@@ -37,15 +44,44 @@ service EmployeeService @(path: '/api/ems') {
   entity AuditLogs as projection on ems.AuditLogs;
 
   type DepartmentSummaryItem {
-    departmentCode  : String(10);
-    departmentName  : String(100);
-    headcount       : Integer;
-    activeCount     : Integer;
-    totalSalary     : Decimal(12, 2);
-    budget          : Decimal(12, 2);
-    remainingBudget : Decimal(12, 2);
+    departmentCode       : String(10);
+    departmentName       : String(100);
+    headcount            : Integer;
+    activeCount          : Integer;
+    totalSalary          : Decimal(12, 2);
+    averageSalary        : Decimal(12, 2);
+    budget               : Decimal(12, 2);
+    remainingBudget      : Decimal(12, 2);
+    budgetUtilizationPct : Decimal(6, 2);
+  }
+
+  type LeaveBalance {
+    employeeId       : String(16);
+    fullName         : String(121);
+    year             : Integer;
+    annualAllowance  : Integer;
+    usedApprovedDays : Integer;
+    pendingDays      : Integer;
+    remainingDays    : Integer;
+  }
+
+  type UpcomingLeaveItem {
+    leaveId        : UUID;
+    employeeId     : String(16);
+    fullName       : String(121);
+    departmentCode : String(10);
+    type           : String(16);
+    startDate      : Date;
+    endDate        : Date;
+    days           : Integer;
   }
 
   @requires: ['Manager', 'HRAdmin']
   function departmentSummary() returns array of DepartmentSummaryItem;
+
+  @requires: 'authenticated-user'
+  function employeeLeaveBalance(employeeId : String(16), year : Integer) returns LeaveBalance;
+
+  @requires: ['Manager', 'HRAdmin']
+  function upcomingLeaves(daysAhead : Integer) returns array of UpcomingLeaveItem;
 }

@@ -1,0 +1,1205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EMS — Employee Management System</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f0f2f5;
+      --text: #161b22;
+      --muted: #57606a;
+      --border: #d0d7de;
+      --accent: #0969da;
+      --accent-hover: #0550ae;
+      --accent-soft: #ddf4ff;
+      --ok: #1a7f37;
+      --ok-bg: #dafbe1;
+      --warn: #9a6700;
+      --warn-bg: #fff8c5;
+      --danger: #cf222e;
+      --danger-bg: #ffebe9;
+      --radius: 8px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --surface: #161b22;
+        --surface-alt: #21262d;
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --border: #30363d;
+        --accent: #58a6ff;
+        --accent-hover: #79c0ff;
+        --accent-soft: #1c2d42;
+        --ok: #3fb950;
+        --ok-bg: #12261e;
+        --warn: #d29922;
+        --warn-bg: #2c2410;
+        --danger: #f85149;
+        --danger-bg: #321618;
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header.app-header {
+      background: var(--surface);
+      border-block-end: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    .brand p {
+      margin: 0.15rem 0 0;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .auth-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+    }
+
+    .auth-bar label {
+      font-weight: 600;
+    }
+
+    main {
+      max-inline-size: 1200px;
+      margin: 0 auto;
+      padding: 1.25rem 1.5rem 2.5rem;
+    }
+
+    .status-banner {
+      margin-block-end: 1rem;
+      padding: 0.65rem 0.9rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.9rem;
+    }
+
+    .status-banner.error {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .status-banner.success {
+      border-color: var(--ok);
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.9rem;
+      margin-block-end: 1.25rem;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.9rem 1rem;
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-value {
+      margin-block-start: 0.25rem;
+      font-size: 1.45rem;
+      font-weight: 700;
+    }
+
+    [role="tablist"] {
+      display: flex;
+      overflow-x: auto;
+      border-block-end: 1px solid var(--border);
+      margin-block-end: 1rem;
+      gap: 0.25rem;
+    }
+
+    [role="tab"] {
+      position: relative;
+      flex: none;
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font: inherit;
+      font-weight: 600;
+      padding: 0.7rem 1rem;
+      cursor: pointer;
+    }
+
+    [role="tab"]:hover {
+      color: var(--text);
+    }
+
+    [role="tab"][aria-selected="true"] {
+      color: var(--accent);
+    }
+
+    [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--accent);
+    }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+    }
+
+    .panel-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-block-end: 0.9rem;
+    }
+
+    .panel-toolbar h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+    }
+
+    button, select, input, textarea {
+      font: inherit;
+      font-size: max(0.95rem, 1em);
+    }
+
+    select, input, textarea {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.45rem 0.6rem;
+      min-height: 40px;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 0.4rem 0.75rem;
+      min-height: 36px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: var(--surface-alt);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-bg);
+    }
+
+    .btn-sm {
+      min-height: 30px;
+      padding: 0.25rem 0.55rem;
+      font-size: 0.8rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .badge-ok { color: var(--ok); background: var(--ok-bg); border-color: var(--ok); }
+    .badge-warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn); }
+    .badge-danger { color: var(--danger); background: var(--danger-bg); border-color: var(--danger); }
+
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(520px, 70vh);
+      container-type: inline-size;
+    }
+
+    table {
+      inline-size: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.9rem;
+    }
+
+    caption {
+      text-align: start;
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding-block-end: 0.5rem;
+    }
+
+    thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 1;
+    }
+
+    th, td {
+      padding: 0.65rem 0.75rem;
+      border-block-end: 1px solid var(--border);
+      text-align: start;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    thead th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      background: var(--surface);
+      font-weight: 600;
+    }
+
+    @container (width < 600px) {
+      table, thead, tbody, tr, th, td {
+        display: block;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tr {
+        margin-block-end: 1rem;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+
+      tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        background: var(--surface-alt);
+      }
+
+      td {
+        white-space: normal;
+      }
+
+      td[data-label]::before {
+        content: attr(data-label) ": ";
+        font-weight: 600;
+        color: var(--muted);
+      }
+    }
+
+    dialog {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      inline-size: min(460px, 92vw);
+      box-shadow: 0 18px 40px rgb(0 0 0 / 0.25);
+    }
+
+    dialog::backdrop {
+      background-color: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(2px);
+    }
+
+    dialog h3 {
+      margin: 0 0 1rem;
+      font-size: 1.1rem;
+    }
+
+    .dialog-error {
+      margin: 0 0 0.75rem;
+      padding: 0.5rem 0.7rem;
+      border-radius: 6px;
+      border: 1px solid var(--danger);
+      background: var(--danger-bg);
+      color: var(--danger);
+      font-size: 0.85rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      margin-block-end: 0.9rem;
+    }
+
+    .form-group label {
+      font-weight: 600;
+      font-size: 0.875rem;
+    }
+
+    .form-group input:user-invalid,
+    .form-group select:user-invalid,
+    .form-group textarea:user-invalid {
+      border-color: var(--danger);
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      margin-block-start: 1rem;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    footer {
+      max-inline-size: 1200px;
+      margin: 0 auto;
+      padding: 0 1.5rem 2rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    footer a {
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <h1>EMS — Employee Management System</h1>
+      <p>SAP CAP v9 OData V4 Reference Dashboard (local mocked dev auth)</p>
+    </div>
+    <div class="auth-bar">
+      <label for="role-select">Dev user:</label>
+      <select id="role-select" aria-describedby="role-hint">
+        <option value="hr">hr (HRAdmin + Manager)</option>
+        <option value="manager">manager (Manager)</option>
+        <option value="employee">employee (Employee)</option>
+      </select>
+      <span id="role-hint" class="muted">Basic auth for local testing</span>
+      <button type="button" class="btn" id="refresh-btn">Refresh</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+    <section aria-label="Summary metrics" class="kpi-grid" id="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Employees</div>
+        <div class="kpi-value" id="kpi-employees">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Pending Leaves</div>
+        <div class="kpi-value" id="kpi-pending">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Departments</div>
+        <div class="kpi-value" id="kpi-departments">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Active Payroll</div>
+        <div class="kpi-value" id="kpi-payroll">—</div>
+      </div>
+    </section>
+
+    <div class="tabs">
+      <div role="tablist" aria-label="EMS data views">
+        <button type="button" role="tab" id="tab-employees" aria-selected="true" data-panel="panel-employees">Employees</button>
+        <button type="button" role="tab" id="tab-departments" aria-selected="false" data-panel="panel-departments" tabindex="-1">Departments</button>
+        <button type="button" role="tab" id="tab-leaves" aria-selected="false" data-panel="panel-leaves" tabindex="-1">Leave Requests</button>
+        <button type="button" role="tab" id="tab-audit" aria-selected="false" data-panel="panel-audit" tabindex="-1">Audit Logs</button>
+      </div>
+
+      <section role="tabpanel" id="panel-employees" aria-labelledby="tab-employees">
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>Employees</h2>
+            <div class="actions-row">
+              <button type="button" class="btn btn-primary" id="new-employee-btn">+ New Employee</button>
+            </div>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="emp-caption" class="table-wrapper">
+            <table id="employees-table">
+              <caption id="emp-caption">Employee directory (HRAdmin can create, promote, transfer, or terminate)</caption>
+              <thead>
+                <tr>
+                  <th>Employee ID</th>
+                  <th>Name</th>
+                  <th>Role</th>
+                  <th>Department</th>
+                  <th>Status</th>
+                  <th>Salary</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="employees-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section role="tabpanel" id="panel-departments" aria-labelledby="tab-departments" hidden>
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>Departments &amp; Budget Summary</h2>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="dept-caption" class="table-wrapper">
+            <table>
+              <caption id="dept-caption">Department headcount, payroll, and budget utilization</caption>
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Department</th>
+                  <th>Headcount</th>
+                  <th>Active</th>
+                  <th>Total Salary</th>
+                  <th>Avg Salary</th>
+                  <th>Budget</th>
+                  <th>Utilization</th>
+                </tr>
+              </thead>
+              <tbody id="departments-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section role="tabpanel" id="panel-leaves" aria-labelledby="tab-leaves" hidden>
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>Leave Requests</h2>
+            <div class="actions-row">
+              <button type="button" class="btn btn-primary" id="new-leave-btn">+ Submit Leave</button>
+            </div>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="leave-caption" class="table-wrapper">
+            <table>
+              <caption id="leave-caption">Leave requests and manager approvals</caption>
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Type</th>
+                  <th>Dates</th>
+                  <th>Days</th>
+                  <th>Status</th>
+                  <th>Reason / Note</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="leaves-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section role="tabpanel" id="panel-audit" aria-labelledby="tab-audit" hidden>
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>Audit Logs (HRAdmin Only)</h2>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="audit-caption" class="table-wrapper">
+            <table>
+              <caption id="audit-caption">Transactional audit trail of employee and leave events</caption>
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Actor</th>
+                  <th>Action</th>
+                  <th>Entity</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    API root: <a href="/api/ems/$metadata">/api/ems/$metadata</a> ·
+    Built with SAP CAP v9, SQLite, and zero frontend dependencies.
+    Mocked accounts are for local development only.
+  </footer>
+
+  <!-- Modal dialogs -->
+  <dialog id="employee-dialog" closedby="any" aria-labelledby="employee-dialog-title">
+    <form id="employee-form">
+      <h3 id="employee-dialog-title">New Employee</h3>
+      <div class="form-group">
+        <label for="emp-id">Employee ID *</label>
+        <input id="emp-id" name="employeeId" required maxlength="16" placeholder="EMP-1006" autocorrect="off" autocapitalize="characters">
+      </div>
+      <div class="form-group">
+        <label for="emp-first">First Name *</label>
+        <input id="emp-first" name="firstName" required maxlength="60">
+      </div>
+      <div class="form-group">
+        <label for="emp-last">Last Name *</label>
+        <input id="emp-last" name="lastName" required maxlength="60">
+      </div>
+      <div class="form-group">
+        <label for="emp-email">Email *</label>
+        <input id="emp-email" name="email" type="email" required maxlength="120" autocorrect="off" autocapitalize="none">
+      </div>
+      <div class="form-group">
+        <label for="emp-role">Role *</label>
+        <input id="emp-role" name="role" required maxlength="80">
+      </div>
+      <div class="form-group">
+        <label for="emp-hire">Hire Date *</label>
+        <input id="emp-hire" name="hireDate" type="date" required>
+      </div>
+      <div class="form-group">
+        <label for="emp-salary">Salary (USD) *</label>
+        <input id="emp-salary" name="salary" type="number" step="0.01" min="1" required>
+      </div>
+      <div class="form-group">
+        <label for="emp-dept">Department *</label>
+        <select id="emp-dept" name="department_ID" required></select>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog="employee-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Employee</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="leave-dialog" closedby="any" aria-labelledby="leave-dialog-title">
+    <form id="leave-form">
+      <h3 id="leave-dialog-title">Submit Leave Request</h3>
+      <div class="form-group">
+        <label for="leave-emp">Employee *</label>
+        <select id="leave-emp" name="employee_ID" required></select>
+      </div>
+      <div class="form-group">
+        <label for="leave-type">Type *</label>
+        <select id="leave-type" name="type" required>
+          <option value="Annual">Annual</option>
+          <option value="Sick">Sick</option>
+          <option value="Unpaid">Unpaid</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="leave-start">Start Date *</label>
+        <input id="leave-start" name="startDate" type="date" required>
+      </div>
+      <div class="form-group">
+        <label for="leave-end">End Date *</label>
+        <input id="leave-end" name="endDate" type="date" required>
+      </div>
+      <div class="form-group">
+        <label for="leave-reason">Reason</label>
+        <textarea id="leave-reason" name="reason" rows="2" maxlength="300"></textarea>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog="leave-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary">Submit Request</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="promote-dialog" closedby="any" aria-labelledby="promote-dialog-title">
+    <form id="promote-form">
+      <h3 id="promote-dialog-title">Promote Employee</h3>
+      <input type="hidden" id="promote-emp-id">
+      <p class="muted" id="promote-emp-label"></p>
+      <div class="form-group">
+        <label for="promote-role">New Role *</label>
+        <input id="promote-role" required maxlength="80">
+      </div>
+      <div class="form-group">
+        <label for="promote-salary">New Salary (USD) *</label>
+        <input id="promote-salary" type="number" step="0.01" min="1" required>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog="promote-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary">Confirm Promotion</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="transfer-dialog" closedby="any" aria-labelledby="transfer-dialog-title">
+    <form id="transfer-form">
+      <h3 id="transfer-dialog-title">Transfer Department</h3>
+      <input type="hidden" id="transfer-emp-id">
+      <p class="muted" id="transfer-emp-label"></p>
+      <div class="form-group">
+        <label for="transfer-dept">New Department *</label>
+        <select id="transfer-dept" required></select>
+      </div>
+      <div class="form-group">
+        <label for="transfer-reason">Reason</label>
+        <input id="transfer-reason" maxlength="200">
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog="transfer-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary">Transfer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const API_BASE = '/api/ems';
+    const state = {
+      user: 'hr',
+      departments: [],
+      employees: [],
+      leaves: [],
+      summary: [],
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // Fallback light-dismiss for browsers without <dialog closedby="any">
+    for (const dialog of document.querySelectorAll('dialog')) {
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        dialog.addEventListener('click', (event) => {
+          if (event.target !== dialog) return;
+          const rect = dialog.getBoundingClientRect();
+          const inside =
+            rect.top <= event.clientY &&
+            event.clientY <= rect.top + rect.height &&
+            rect.left <= event.clientX &&
+            event.clientX <= rect.left + rect.width;
+          if (!inside) dialog.close();
+        });
+      }
+    }
+
+    for (const btn of document.querySelectorAll('[data-close-dialog]')) {
+      btn.addEventListener('click', () => $(btn.dataset.closeDialog).close());
+    }
+
+    function showStatus(message, kind = 'info') {
+      const el = $('status-banner');
+      el.textContent = message;
+      el.className = `status-banner ${kind === 'error' ? 'error' : kind === 'success' ? 'success' : ''}`;
+      el.hidden = !message;
+    }
+
+    function authHeader() {
+      const token = btoa(`${state.user}:${state.user}`);
+      return { Authorization: `Basic ${token}` };
+    }
+
+    async function api(method, path, body) {
+      const headers = { ...authHeader() };
+      if (body !== undefined) headers['Content-Type'] = 'application/json';
+      const res = await fetch(`${API_BASE}${path}`, {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      });
+      const text = await res.text();
+      const isJson = res.headers.get('content-type')?.includes('application/json');
+      const data = text && isJson ? JSON.parse(text) : text || null;
+      if (!res.ok) {
+        const msg = data?.error?.message || (typeof data === 'string' ? data : `HTTP ${res.status}`);
+        const err = new Error(msg);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    function fmtMoney(n) {
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(Number(n || 0));
+    }
+
+    function makeCell(text, label) {
+      const td = document.createElement('td');
+      td.textContent = text;
+      if (label) td.dataset.label = label;
+      return td;
+    }
+
+    function makeBadge(status) {
+      const span = document.createElement('span');
+      const ok = status === 'Active' || status === 'Approved';
+      const warn = status === 'OnLeave' || status === 'Pending';
+      span.className = `badge ${ok ? 'badge-ok' : warn ? 'badge-warn' : 'badge-danger'}`;
+      span.textContent = status;
+      return span;
+    }
+
+    function makeBtn(text, className, onClick) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `btn btn-sm ${className || ''}`;
+      btn.textContent = text;
+      btn.addEventListener('click', onClick);
+      return btn;
+    }
+
+    function populateSelects() {
+      const deptSelects = [$('emp-dept'), $('transfer-dept')];
+      for (const sel of deptSelects) {
+        sel.replaceChildren(...state.departments.map((d) => {
+          const opt = document.createElement('option');
+          opt.value = d.ID;
+          opt.textContent = `${d.code} — ${d.name}`;
+          return opt;
+        }));
+      }
+      const activeEmps = state.employees.filter((e) => e.status !== 'Terminated');
+      $('leave-emp').replaceChildren(...activeEmps.map((e) => {
+        const opt = document.createElement('option');
+        opt.value = e.ID;
+        opt.textContent = `${e.employeeId} — ${e.fullName || e.lastName}`;
+        return opt;
+      }));
+    }
+
+    function renderEmployees() {
+      const tbody = $('employees-tbody');
+      const deptName = new Map(state.departments.map((d) => [d.ID, d.name]));
+      const canManage = state.user === 'hr';
+
+      tbody.replaceChildren(...state.employees.map((emp) => {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.textContent = emp.employeeId;
+        tr.append(th);
+        tr.append(makeCell(emp.fullName || `${emp.firstName} ${emp.lastName}`, 'Name'));
+        tr.append(makeCell(emp.role, 'Role'));
+        tr.append(makeCell(deptName.get(emp.department_ID) || '—', 'Department'));
+
+        const statusTd = document.createElement('td');
+        statusTd.dataset.label = 'Status';
+        statusTd.append(makeBadge(emp.status));
+        tr.append(statusTd);
+
+        tr.append(makeCell(fmtMoney(emp.salary), 'Salary'));
+
+        const actionsTd = document.createElement('td');
+        actionsTd.dataset.label = 'Actions';
+        if (canManage && emp.status !== 'Terminated') {
+          const wrap = document.createElement('div');
+          wrap.className = 'actions-row';
+          wrap.append(makeBtn('Promote', '', () => openPromote(emp)));
+          wrap.append(makeBtn('Transfer', '', () => openTransfer(emp)));
+          wrap.append(makeBtn('Terminate', 'btn-danger', () => terminateEmployee(emp)));
+          actionsTd.append(wrap);
+        } else {
+          actionsTd.textContent = emp.status === 'Terminated' ? 'Closed' : 'View only';
+          actionsTd.className = 'muted';
+        }
+        tr.append(actionsTd);
+        return tr;
+      }));
+    }
+
+    function renderDepartments() {
+      const tbody = $('departments-tbody');
+      if (state.summary.length > 0) {
+        tbody.replaceChildren(...state.summary.map((s) => {
+          const tr = document.createElement('tr');
+          const th = document.createElement('th');
+          th.textContent = s.departmentCode;
+          tr.append(th);
+          tr.append(makeCell(s.departmentName, 'Department'));
+          tr.append(makeCell(String(s.headcount), 'Headcount'));
+          tr.append(makeCell(String(s.activeCount), 'Active'));
+          tr.append(makeCell(fmtMoney(s.totalSalary), 'Total Salary'));
+          tr.append(makeCell(fmtMoney(s.averageSalary), 'Avg Salary'));
+          tr.append(makeCell(fmtMoney(s.budget), 'Budget'));
+          tr.append(makeCell(`${Number(s.budgetUtilizationPct).toFixed(1)}%`, 'Utilization'));
+          return tr;
+        }));
+      } else {
+        tbody.replaceChildren(...state.departments.map((d) => {
+          const tr = document.createElement('tr');
+          const th = document.createElement('th');
+          th.textContent = d.code;
+          tr.append(th);
+          tr.append(makeCell(d.name, 'Department'));
+          tr.append(makeCell('—', 'Headcount'));
+          tr.append(makeCell('—', 'Active'));
+          tr.append(makeCell('—', 'Total Salary'));
+          tr.append(makeCell('—', 'Avg Salary'));
+          tr.append(makeCell(fmtMoney(d.budget), 'Budget'));
+          tr.append(makeCell('Manager/HR only', 'Utilization'));
+          return tr;
+        }));
+      }
+    }
+
+    function renderLeaves() {
+      const tbody = $('leaves-tbody');
+      const empById = new Map(state.employees.map((e) => [e.ID, e]));
+      const canReview = state.user === 'hr' || state.user === 'manager';
+
+      tbody.replaceChildren(...state.leaves.map((leave) => {
+        const emp = empById.get(leave.employee_ID);
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.textContent = emp ? `${emp.employeeId} (${emp.fullName || emp.lastName})` : leave.employee_ID;
+        tr.append(th);
+        tr.append(makeCell(leave.type, 'Type'));
+        tr.append(makeCell(`${leave.startDate} → ${leave.endDate}`, 'Dates'));
+        tr.append(makeCell(String(leave.days ?? '—'), 'Days'));
+
+        const statusTd = document.createElement('td');
+        statusTd.dataset.label = 'Status';
+        statusTd.append(makeBadge(leave.status));
+        tr.append(statusTd);
+
+        tr.append(makeCell(leave.reviewerNote || leave.reason || '—', 'Reason / Note'));
+
+        const actionsTd = document.createElement('td');
+        actionsTd.dataset.label = 'Actions';
+        if (canReview && leave.status === 'Pending') {
+          const wrap = document.createElement('div');
+          wrap.className = 'actions-row';
+          wrap.append(makeBtn('Approve', 'btn-primary', () => reviewLeave(leave.ID, 'approve')));
+          wrap.append(makeBtn('Decline', 'btn-danger', () => reviewLeave(leave.ID, 'decline')));
+          actionsTd.append(wrap);
+        } else {
+          actionsTd.textContent = '—';
+          actionsTd.className = 'muted';
+        }
+        tr.append(actionsTd);
+        return tr;
+      }));
+    }
+
+    function renderAudit(logs, denied = false) {
+      const tbody = $('audit-tbody');
+      if (denied) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5;
+        td.className = 'muted';
+        td.textContent = 'Switch dev user to "hr" (HRAdmin) to view Audit Logs.';
+        tr.append(td);
+        tbody.replaceChildren(tr);
+        return;
+      }
+      tbody.replaceChildren(...logs.map((entry) => {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.textContent = entry.createdAt ? new Date(entry.createdAt).toLocaleString() : '—';
+        tr.append(th);
+        tr.append(makeCell(entry.actor, 'Actor'));
+        tr.append(makeCell(entry.action, 'Action'));
+        tr.append(makeCell(entry.entityName, 'Entity'));
+        tr.append(makeCell(entry.details || '—', 'Details'));
+        return tr;
+      }));
+    }
+
+    function renderKpis() {
+      $('kpi-employees').textContent = String(state.employees.filter((e) => e.status !== 'Terminated').length);
+      $('kpi-pending').textContent = String(state.leaves.filter((l) => l.status === 'Pending').length);
+      $('kpi-departments').textContent = String(state.departments.length);
+      const payroll = state.summary.reduce((sum, s) => sum + Number(s.totalSalary || 0), 0);
+      $('kpi-payroll').textContent = state.summary.length ? fmtMoney(payroll) : 'Restricted';
+    }
+
+    async function loadAll() {
+      try {
+        const [depts, emps, leaves] = await Promise.all([
+          api('GET', '/Departments?$orderby=code'),
+          api('GET', '/Employees?$orderby=employeeId'),
+          api('GET', '/LeaveRequests?$orderby=startDate desc'),
+        ]);
+        state.departments = depts.value || [];
+        state.employees = emps.value || [];
+        state.leaves = leaves.value || [];
+
+        if (state.user === 'hr' || state.user === 'manager') {
+          const summary = await api('GET', '/departmentSummary()');
+          state.summary = summary.value || [];
+        } else {
+          state.summary = [];
+        }
+
+        populateSelects();
+        renderEmployees();
+        renderDepartments();
+        renderLeaves();
+        renderKpis();
+
+        if (state.user === 'hr') {
+          const audit = await api('GET', '/AuditLogs?$orderby=createdAt desc');
+          renderAudit(audit.value || [], false);
+        } else {
+          renderAudit([], true);
+        }
+
+        $('new-employee-btn').hidden = state.user !== 'hr';
+      } catch (err) {
+        showStatus(`Failed to load data: ${err.message}`, 'error');
+      }
+    }
+
+    function showDialogError(dialogId, message) {
+      const dialog = $(dialogId);
+      let box = dialog.querySelector('.dialog-error');
+      if (!message) {
+        if (box) box.remove();
+        return;
+      }
+      if (!box) {
+        box = document.createElement('p');
+        box.className = 'dialog-error';
+        box.setAttribute('role', 'alert');
+        dialog.querySelector('form').prepend(box);
+      }
+      box.textContent = message;
+    }
+
+    function openPromote(emp) {
+      showDialogError('promote-dialog', '');
+      $('promote-emp-id').value = emp.ID;
+      $('promote-emp-label').textContent = `${emp.employeeId} — ${emp.fullName} (current: ${emp.role}, ${fmtMoney(emp.salary)})`;
+      $('promote-role').value = emp.role;
+      $('promote-salary').value = Number(emp.salary) + 5000;
+      $('promote-dialog').showModal();
+    }
+
+    function openTransfer(emp) {
+      showDialogError('transfer-dialog', '');
+      $('transfer-emp-id').value = emp.ID;
+      $('transfer-emp-label').textContent = `${emp.employeeId} — ${emp.fullName}`;
+      const otherDept = state.departments.find((d) => d.ID !== emp.department_ID);
+      if (otherDept) $('transfer-dept').value = otherDept.ID;
+      $('transfer-reason').value = '';
+      $('transfer-dialog').showModal();
+    }
+
+    async function terminateEmployee(emp) {
+      if (!confirm(`Terminate ${emp.employeeId} (${emp.fullName})? Open pending leave requests will be auto-declined.`)) {
+        return;
+      }
+      try {
+        await api('POST', `/Employees(${emp.ID})/EmployeeService.terminate`, { reason: 'Offboarded via EMS dashboard' });
+        showStatus(`${emp.employeeId} terminated.`, 'success');
+        await loadAll();
+      } catch (err) {
+        showStatus(err.message, 'error');
+      }
+    }
+
+    async function reviewLeave(id, action) {
+      try {
+        await api('POST', `/LeaveRequests(${id})/EmployeeService.${action}`, {
+          note: action === 'approve' ? 'Approved via dashboard' : 'Declined via dashboard',
+        });
+        showStatus(`Leave request ${action === 'approve' ? 'approved' : 'declined'}.`, 'success');
+        await loadAll();
+      } catch (err) {
+        showStatus(err.message, 'error');
+      }
+    }
+
+    // Tabs keyboard & click handling
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const panels = [...document.querySelectorAll('[role="tabpanel"]')];
+
+    function selectTab(selected) {
+      for (const tab of tabs) {
+        const active = tab === selected;
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+      }
+      for (const panel of panels) {
+        panel.hidden = panel.id !== selected.dataset.panel;
+      }
+    }
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => selectTab(tab));
+      tab.addEventListener('keydown', (e) => {
+        const idx = tabs.indexOf(tab);
+        if (e.key === 'ArrowRight') selectTab(tabs[(idx + 1) % tabs.length]), tabs[(idx + 1) % tabs.length].focus();
+        else if (e.key === 'ArrowLeft') selectTab(tabs[(idx - 1 + tabs.length) % tabs.length]), tabs[(idx - 1 + tabs.length) % tabs.length].focus();
+      });
+    }
+
+    // Events
+    $('role-select').addEventListener('change', async (e) => {
+      state.user = e.target.value;
+      showStatus('');
+      await loadAll();
+    });
+
+    $('refresh-btn').addEventListener('click', () => {
+      showStatus('');
+      loadAll();
+    });
+
+    $('new-employee-btn').addEventListener('click', () => {
+      showDialogError('employee-dialog', '');
+      $('employee-form').reset();
+      $('employee-dialog').showModal();
+    });
+
+    $('new-leave-btn').addEventListener('click', () => {
+      showDialogError('leave-dialog', '');
+      $('leave-form').reset();
+      $('leave-dialog').showModal();
+    });
+
+    $('employee-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showDialogError('employee-dialog', '');
+      const fd = new FormData(e.target);
+      try {
+        await api('POST', '/Employees', {
+          employeeId: String(fd.get('employeeId')).trim(),
+          firstName: String(fd.get('firstName')).trim(),
+          lastName: String(fd.get('lastName')).trim(),
+          email: String(fd.get('email')).trim(),
+          role: String(fd.get('role')).trim(),
+          hireDate: String(fd.get('hireDate')),
+          salary: Number(fd.get('salary')),
+          department_ID: String(fd.get('department_ID')),
+        });
+        $('employee-dialog').close();
+        showStatus('Employee created.', 'success');
+        await loadAll();
+      } catch (err) {
+        showDialogError('employee-dialog', err.message);
+      }
+    });
+
+    $('leave-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showDialogError('leave-dialog', '');
+      const fd = new FormData(e.target);
+      try {
+        await api('POST', '/LeaveRequests', {
+          employee_ID: String(fd.get('employee_ID')),
+          type: String(fd.get('type')),
+          startDate: String(fd.get('startDate')),
+          endDate: String(fd.get('endDate')),
+          reason: String(fd.get('reason') || '').trim() || null,
+        });
+        $('leave-dialog').close();
+        showStatus('Leave request submitted.', 'success');
+        await loadAll();
+      } catch (err) {
+        showDialogError('leave-dialog', err.message);
+      }
+    });
+
+    $('promote-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showDialogError('promote-dialog', '');
+      const id = $('promote-emp-id').value;
+      try {
+        await api('POST', `/Employees(${id})/EmployeeService.promote`, {
+          newRole: $('promote-role').value.trim(),
+          newSalary: Number($('promote-salary').value),
+        });
+        $('promote-dialog').close();
+        showStatus('Employee promoted.', 'success');
+        await loadAll();
+      } catch (err) {
+        showDialogError('promote-dialog', err.message);
+      }
+    });
+
+    $('transfer-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showDialogError('transfer-dialog', '');
+      const id = $('transfer-emp-id').value;
+      try {
+        await api('POST', `/Employees(${id})/EmployeeService.transfer`, {
+          newDepartment: $('transfer-dept').value,
+          reason: $('transfer-reason').value.trim() || null,
+        });
+        $('transfer-dialog').close();
+        showStatus('Employee transferred.', 'success');
+        await loadAll();
+      } catch (err) {
+        showDialogError('transfer-dialog', err.message);
+      }
+    });
+
+    loadAll();
+  </script>
+</body>
+</html>
