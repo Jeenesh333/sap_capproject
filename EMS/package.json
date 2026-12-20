@@ -9,7 +9,7 @@
     "directory": "EMS"
   },
   "dependencies": {
-    "@sap/cds": "^9",
+    "@sap/cds": "^10",
     "express": "^4"
   },
   "devDependencies": {
