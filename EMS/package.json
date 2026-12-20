@@ -13,7 +13,8 @@
     "express": "^4"
   },
   "devDependencies": {
-    "@cap-js/sqlite": "^2"
+    "@cap-js/sqlite": "^2",
+    "@eslint/js": "^9.39.5"
   },
   "scripts": {
     "start": "cds-serve",
@@ -29,15 +30,22 @@
           "users": {
             "hr": {
               "password": "hr",
-              "roles": ["HRAdmin", "Manager"]
+              "roles": [
+                "HRAdmin",
+                "Manager"
+              ]
             },
             "manager": {
               "password": "manager",
-              "roles": ["Manager"]
+              "roles": [
+                "Manager"
+              ]
             },
             "employee": {
               "password": "employee",
-              "roles": ["Employee"]
+              "roles": [
+                "Employee"
+              ]
             }
           }
         }
