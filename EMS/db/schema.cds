@@ -1,0 +1,63 @@
+using { cuid, managed, Currency } from '@sap/cds/common';
+
+namespace ems;
+
+type EmployeeStatus : String(16) enum {
+  Active;
+  OnLeave;
+  Terminated;
+} default 'Active';
+
+type LeaveType : String(16) enum {
+  Annual;
+  Sick;
+  Unpaid;
+} default 'Annual';
+
+type LeaveStatus : String(16) enum {
+  Pending;
+  Approved;
+  Rejected;
+} default 'Pending';
+
+@assert.unique: { code: [code] }
+entity Departments : cuid, managed {
+  code       : String(10) @mandatory;
+  name       : String(100) @mandatory;
+  costCenter : String(20);
+  budget     : Decimal(12, 2) default 0;
+  currency   : Currency default 'USD';
+  manager    : Association to Employees;
+  employees  : Association to many Employees
+                 on employees.department = $self;
+}
+
+@assert.unique: {
+  employeeId: [employeeId],
+  email: [email]
+}
+entity Employees : cuid, managed {
+  employeeId    : String(16) @mandatory;
+  firstName     : String(60) @mandatory;
+  lastName      : String(60) @mandatory;
+  email         : String(120) @mandatory;
+  role          : String(80) @mandatory;
+  status        : EmployeeStatus;
+  hireDate      : Date @mandatory;
+  salary        : Decimal(10, 2) @mandatory;
+  currency      : Currency default 'USD';
+  department    : Association to Departments;
+  leaveRequests : Composition of many LeaveRequests
+                    on leaveRequests.employee = $self;
+}
+
+entity LeaveRequests : cuid, managed {
+  employee     : Association to Employees @mandatory;
+  type         : LeaveType;
+  startDate    : Date @mandatory;
+  endDate      : Date @mandatory;
+  days         : Integer;
+  reason       : String(300);
+  status       : LeaveStatus;
+  reviewerNote : String(200);
+}

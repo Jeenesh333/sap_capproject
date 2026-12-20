@@ -1,7 +1,13 @@
 {
-  "name": "EMS",
+  "name": "ems",
   "version": "1.0.0",
-  "description": "A simple CAP project.",
+  "description": "Employee Management System built with SAP Cloud Application Programming Model (CAP).",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Jeenesh333/sap_capproject.git",
+    "directory": "EMS"
+  },
   "dependencies": {
     "@sap/cds": "^9",
     "express": "^4"
@@ -10,7 +16,10 @@
     "@cap-js/sqlite": "^2"
   },
   "scripts": {
-    "start": "cds-serve"
+    "start": "cds-serve",
+    "watch": "cds watch",
+    "build": "cds build",
+    "test": "node --test test/ems-service.test.js"
   },
   "private": true
 }
