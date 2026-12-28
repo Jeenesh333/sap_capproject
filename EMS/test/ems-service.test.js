@@ -67,6 +67,11 @@ describe('EMS EmployeeService API', () => {
     const html = await res.text();
     assert.ok(html.includes('EMS — Employee Management System'));
     assert.ok(html.includes('employees-table'));
+    assert.ok(html.includes('emp-search-input'));
+    assert.ok(html.includes('export-csv-btn'));
+    assert.ok(html.includes('balance-emp-select'));
+    assert.ok(html.includes('tab-salary-history'));
+    assert.ok(html.includes('salary-history-tbody'));
   });
 
   it('rejects unauthenticated requests with 401', async () => {

@@ -285,6 +285,34 @@
     .badge-ok { color: var(--ok); background: var(--ok-bg); border-color: var(--ok); }
     .badge-warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn); }
     .badge-danger { color: var(--danger); background: var(--danger-bg); border-color: var(--danger); }
+    .badge-muted { color: var(--muted); background: var(--surface-alt); border-color: var(--border); }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 0.65rem;
+      margin-block-end: 0.9rem;
+      padding: 0.7rem;
+      border-radius: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    .filter-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .balance-result {
+      font-size: 0.875rem;
+      color: var(--text);
+      padding: 0.45rem 0.6rem;
+    }
 
     .table-wrapper {
       overflow: auto;
@@ -486,6 +514,7 @@
         <button type="button" role="tab" id="tab-employees" aria-selected="true" data-panel="panel-employees">Employees</button>
         <button type="button" role="tab" id="tab-departments" aria-selected="false" data-panel="panel-departments" tabindex="-1">Departments</button>
         <button type="button" role="tab" id="tab-leaves" aria-selected="false" data-panel="panel-leaves" tabindex="-1">Leave Requests</button>
+        <button type="button" role="tab" id="tab-salary-history" aria-selected="false" data-panel="panel-salary-history" tabindex="-1">Salary History</button>
         <button type="button" role="tab" id="tab-audit" aria-selected="false" data-panel="panel-audit" tabindex="-1">Audit Logs</button>
       </div>
 
@@ -494,9 +523,33 @@
           <div class="panel-toolbar">
             <h2>Employees</h2>
             <div class="actions-row">
+              <button type="button" class="btn" id="export-csv-btn">Export CSV</button>
               <button type="button" class="btn btn-primary" id="new-employee-btn">+ New Employee</button>
             </div>
           </div>
+          <search aria-label="Filter employees">
+            <div class="filter-bar">
+              <div class="filter-field">
+                <label for="emp-search-input">Search</label>
+                <input id="emp-search-input" type="search" placeholder="ID, name, email, or role">
+              </div>
+              <div class="filter-field">
+                <label for="emp-dept-filter">Department</label>
+                <select id="emp-dept-filter">
+                  <option value="">All departments</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label for="emp-status-filter">Status</label>
+                <select id="emp-status-filter">
+                  <option value="">All statuses</option>
+                  <option value="Active">Active</option>
+                  <option value="OnLeave">OnLeave</option>
+                  <option value="Terminated">Terminated</option>
+                </select>
+              </div>
+            </div>
+          </search>
           <div tabindex="0" role="region" aria-labelledby="emp-caption" class="table-wrapper">
             <table id="employees-table">
               <caption id="emp-caption">Employee directory (HRAdmin can create, promote, transfer, or terminate)</caption>
@@ -551,6 +604,18 @@
               <button type="button" class="btn btn-primary" id="new-leave-btn">+ Submit Leave</button>
             </div>
           </div>
+          <div class="filter-bar" aria-label="Annual leave balance lookup">
+            <div class="filter-field">
+              <label for="balance-emp-select">Leave Balance — Employee</label>
+              <select id="balance-emp-select"></select>
+            </div>
+            <div class="filter-field">
+              <label for="balance-year-input">Year</label>
+              <input id="balance-year-input" type="number" min="2000" max="2100" value="2026" style="inline-size: 6rem;">
+            </div>
+            <button type="button" class="btn" id="balance-check-btn">Check Balance</button>
+            <div id="balance-result" class="balance-result" role="status" aria-live="polite"></div>
+          </div>
           <div tabindex="0" role="region" aria-labelledby="leave-caption" class="table-wrapper">
             <table>
               <caption id="leave-caption">Leave requests and manager approvals</caption>
@@ -566,6 +631,32 @@
                 </tr>
               </thead>
               <tbody id="leaves-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section role="tabpanel" id="panel-salary-history" aria-labelledby="tab-salary-history" hidden>
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>Salary History (HRAdmin Only)</h2>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="salary-caption" class="table-wrapper">
+            <table>
+              <caption id="salary-caption">Structured compensation changes recorded by promote actions</caption>
+              <thead>
+                <tr>
+                  <th>Effective At</th>
+                  <th>Employee</th>
+                  <th>Previous Role</th>
+                  <th>New Role</th>
+                  <th>Previous Salary</th>
+                  <th>New Salary</th>
+                  <th>Change %</th>
+                  <th>Changed By</th>
+                </tr>
+              </thead>
+              <tbody id="salary-history-tbody"></tbody>
             </table>
           </div>
         </div>
@@ -798,7 +889,8 @@
       const span = document.createElement('span');
       const ok = status === 'Active' || status === 'Approved';
       const warn = status === 'OnLeave' || status === 'Pending';
-      span.className = `badge ${ok ? 'badge-ok' : warn ? 'badge-warn' : 'badge-danger'}`;
+      const muted = status === 'Cancelled';
+      span.className = `badge ${ok ? 'badge-ok' : warn ? 'badge-warn' : muted ? 'badge-muted' : 'badge-danger'}`;
       span.textContent = status;
       return span;
     }
@@ -829,14 +921,65 @@
         opt.textContent = `${e.employeeId} — ${e.fullName || e.lastName}`;
         return opt;
       }));
+
+      const currentDeptFilter = $('emp-dept-filter').value;
+      const allOpt = document.createElement('option');
+      allOpt.value = '';
+      allOpt.textContent = 'All departments';
+      $('emp-dept-filter').replaceChildren(
+        allOpt,
+        ...state.departments.map((d) => {
+          const opt = document.createElement('option');
+          opt.value = d.ID;
+          opt.textContent = `${d.code} — ${d.name}`;
+          return opt;
+        })
+      );
+      $('emp-dept-filter').value = currentDeptFilter;
+
+      const currentBalanceEmp = $('balance-emp-select').value;
+      $('balance-emp-select').replaceChildren(...state.employees.map((e) => {
+        const opt = document.createElement('option');
+        opt.value = e.employeeId;
+        opt.textContent = `${e.employeeId} — ${e.fullName || e.lastName}`;
+        return opt;
+      }));
+      if (currentBalanceEmp && state.employees.some((e) => e.employeeId === currentBalanceEmp)) {
+        $('balance-emp-select').value = currentBalanceEmp;
+      }
     }
 
     function renderEmployees() {
       const tbody = $('employees-tbody');
       const deptName = new Map(state.departments.map((d) => [d.ID, d.name]));
       const canManage = state.user === 'hr';
+      const query = $('emp-search-input').value.trim().toLowerCase();
+      const deptFilter = $('emp-dept-filter').value;
+      const statusFilter = $('emp-status-filter').value;
 
-      tbody.replaceChildren(...state.employees.map((emp) => {
+      const filtered = state.employees.filter((emp) => {
+        if (deptFilter && emp.department_ID !== deptFilter) return false;
+        if (statusFilter && emp.status !== statusFilter) return false;
+        if (!query) return true;
+        const haystack = [emp.employeeId, emp.fullName, emp.firstName, emp.lastName, emp.email, emp.role]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return haystack.includes(query);
+      });
+
+      if (filtered.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 7;
+        td.className = 'muted';
+        td.textContent = 'No employees match the current filters.';
+        tr.append(td);
+        tbody.replaceChildren(tr);
+        return;
+      }
+
+      tbody.replaceChildren(...filtered.map((emp) => {
         const tr = document.createElement('tr');
         const th = document.createElement('th');
         th.textContent = emp.employeeId;
@@ -929,17 +1072,60 @@
 
         const actionsTd = document.createElement('td');
         actionsTd.dataset.label = 'Actions';
-        if (canReview && leave.status === 'Pending') {
+        if (leave.status === 'Pending') {
           const wrap = document.createElement('div');
           wrap.className = 'actions-row';
-          wrap.append(makeBtn('Approve', 'btn-primary', () => reviewLeave(leave.ID, 'approve')));
-          wrap.append(makeBtn('Decline', 'btn-danger', () => reviewLeave(leave.ID, 'decline')));
+          if (canReview) {
+            wrap.append(makeBtn('Approve', 'btn-primary', () => reviewLeave(leave.ID, 'approve')));
+            wrap.append(makeBtn('Decline', 'btn-danger', () => reviewLeave(leave.ID, 'decline')));
+          }
+          wrap.append(makeBtn('Cancel', '', () => cancelLeave(leave.ID)));
           actionsTd.append(wrap);
         } else {
           actionsTd.textContent = '—';
           actionsTd.className = 'muted';
         }
         tr.append(actionsTd);
+        return tr;
+      }));
+    }
+
+    function renderSalaryHistory(rows, denied = false) {
+      const tbody = $('salary-history-tbody');
+      if (denied) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 8;
+        td.className = 'muted';
+        td.textContent = 'Switch dev user to "hr" (HRAdmin) to view Salary History.';
+        tr.append(td);
+        tbody.replaceChildren(tr);
+        return;
+      }
+      if (rows.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 8;
+        td.className = 'muted';
+        td.textContent = 'No promotions recorded yet.';
+        tr.append(td);
+        tbody.replaceChildren(tr);
+        return;
+      }
+      const empById = new Map(state.employees.map((e) => [e.ID, e]));
+      tbody.replaceChildren(...rows.map((entry) => {
+        const emp = empById.get(entry.employee_ID);
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.textContent = entry.effectiveAt ? new Date(entry.effectiveAt).toLocaleString() : '—';
+        tr.append(th);
+        tr.append(makeCell(emp ? `${emp.employeeId} (${emp.fullName || emp.lastName})` : entry.employee_ID, 'Employee'));
+        tr.append(makeCell(entry.previousRole, 'Previous Role'));
+        tr.append(makeCell(entry.newRole, 'New Role'));
+        tr.append(makeCell(fmtMoney(entry.previousSalary), 'Previous Salary'));
+        tr.append(makeCell(fmtMoney(entry.newSalary), 'New Salary'));
+        tr.append(makeCell(`+${Number(entry.changePct).toFixed(2)}%`, 'Change %'));
+        tr.append(makeCell(entry.changedBy, 'Changed By'));
         return tr;
       }));
     }
@@ -1002,13 +1188,19 @@
         renderKpis();
 
         if (state.user === 'hr') {
-          const audit = await api('GET', '/AuditLogs?$orderby=createdAt desc');
+          const [audit, history] = await Promise.all([
+            api('GET', '/AuditLogs?$orderby=createdAt desc'),
+            api('GET', '/SalaryHistory?$orderby=effectiveAt desc'),
+          ]);
           renderAudit(audit.value || [], false);
+          renderSalaryHistory(history.value || [], false);
         } else {
           renderAudit([], true);
+          renderSalaryHistory([], true);
         }
 
         $('new-employee-btn').hidden = state.user !== 'hr';
+        $('export-csv-btn').hidden = state.user === 'employee';
       } catch (err) {
         showStatus(`Failed to load data: ${err.message}`, 'error');
       }
@@ -1074,6 +1266,49 @@
       }
     }
 
+    async function cancelLeave(id) {
+      try {
+        await api('POST', `/LeaveRequests(${id})/EmployeeService.cancel`, {
+          reason: 'Cancelled via dashboard',
+        });
+        showStatus('Leave request cancelled.', 'success');
+        await loadAll();
+      } catch (err) {
+        showStatus(err.message, 'error');
+      }
+    }
+
+    async function exportEmployeesCsv() {
+      try {
+        const res = await api('GET', '/exportEmployeesCsv()');
+        const blob = new Blob([res.value || ''], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'employees.csv';
+        document.body.append(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        showStatus('Exported employees.csv.', 'success');
+      } catch (err) {
+        showStatus(err.message, 'error');
+      }
+    }
+
+    async function checkLeaveBalance() {
+      const empId = $('balance-emp-select').value;
+      const year = Number($('balance-year-input').value);
+      if (!empId) return;
+      try {
+        const b = await api('GET', `/employeeLeaveBalance(employeeId='${encodeURIComponent(empId)}',year=${year})`);
+        $('balance-result').textContent =
+          `${b.fullName} (${b.year}): ${b.remainingDays}/${b.annualAllowance} days remaining (${b.usedApprovedDays} approved, ${b.pendingDays} pending)`;
+      } catch (err) {
+        $('balance-result').textContent = `Error: ${err.message}`;
+      }
+    }
+
     // Tabs keyboard & click handling
     const tabs = [...document.querySelectorAll('[role="tab"]')];
     const panels = [...document.querySelectorAll('[role="tabpanel"]')];
@@ -1109,6 +1344,12 @@
       showStatus('');
       loadAll();
     });
+
+    $('emp-search-input').addEventListener('input', renderEmployees);
+    $('emp-dept-filter').addEventListener('change', renderEmployees);
+    $('emp-status-filter').addEventListener('change', renderEmployees);
+    $('export-csv-btn').addEventListener('click', exportEmployeesCsv);
+    $('balance-check-btn').addEventListener('click', checkLeaveBalance);
 
     $('new-employee-btn').addEventListener('click', () => {
       showDialogError('employee-dialog', '');
