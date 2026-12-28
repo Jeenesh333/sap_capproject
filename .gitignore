@@ -4,3 +4,4 @@ gen/
 *.sqlite
 *.log
 .DS_Store
+.superpowers/
