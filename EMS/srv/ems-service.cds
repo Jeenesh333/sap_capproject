@@ -28,20 +28,26 @@ service EmployeeService @(path: '/api/ems') {
   };
 
   @restrict: [
-    { grant: ['READ', 'CREATE', 'UPDATE'], to: 'authenticated-user' },
-    { grant: 'DELETE',                     to: 'HRAdmin' },
-    { grant: ['approve', 'decline'],       to: ['Manager', 'HRAdmin'] }
+    { grant: ['READ', 'CREATE', 'UPDATE', 'cancel'], to: 'authenticated-user' },
+    { grant: 'DELETE',                               to: 'HRAdmin' },
+    { grant: ['approve', 'decline'],                 to: ['Manager', 'HRAdmin'] }
   ]
   entity LeaveRequests as projection on ems.LeaveRequests actions {
     @requires: ['Manager', 'HRAdmin']
     action approve(note : String(200)) returns LeaveRequests;
     @requires: ['Manager', 'HRAdmin']
     action decline(note : String(200)) returns LeaveRequests;
+    @requires: 'authenticated-user'
+    action cancel(reason : String(200)) returns LeaveRequests;
   };
 
   @readonly
   @requires: 'HRAdmin'
   entity AuditLogs as projection on ems.AuditLogs;
+
+  @readonly
+  @requires: 'HRAdmin'
+  entity SalaryHistory as projection on ems.SalaryHistory;
 
   type DepartmentSummaryItem {
     departmentCode       : String(10);
@@ -84,4 +90,7 @@ service EmployeeService @(path: '/api/ems') {
 
   @requires: ['Manager', 'HRAdmin']
   function upcomingLeaves(daysAhead : Integer) returns array of UpcomingLeaveItem;
+
+  @requires: ['Manager', 'HRAdmin']
+  function exportEmployeesCsv() returns LargeString;
 }

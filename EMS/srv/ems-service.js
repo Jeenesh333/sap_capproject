@@ -1,30 +1,15 @@
 const cds = require('@sap/cds');
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const DAY_MS = 24 * 60 * 60 * 1000;
-const ANNUAL_LEAVE_ALLOWANCE = 20;
-
-function extractId(param) {
-  return typeof param === 'object' && param !== null ? param.ID : param;
-}
-
-function parseIsoDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-  const d = new Date(`${value}T00:00:00Z`);
-  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value ? null : d;
-}
-
-function formatUtcDate(date) {
-  return date.toISOString().slice(0, 10);
-}
-
-function round2(value) {
-  return Math.round(Number(value) * 100) / 100;
-}
-
-function fullNameOf(emp) {
-  return [emp.firstName, emp.lastName].filter(Boolean).join(' ');
-}
+const {
+  DAY_MS,
+  ANNUAL_LEAVE_ALLOWANCE,
+  extractId,
+  parseIsoDate,
+  formatUtcDate,
+  round2,
+  fullNameOf,
+  isValidEmail,
+} = require('./lib/utils');
+const { toCsv } = require('./lib/csv');
 
 module.exports = class EmployeeService extends cds.ApplicationService {
   async init() {
@@ -34,6 +19,7 @@ module.exports = class EmployeeService extends cds.ApplicationService {
       Employees: DbEmployees,
       LeaveRequests: DbLeaveRequests,
       AuditLogs: DbAuditLogs,
+      SalaryHistory: DbSalaryHistory,
     } = cds.entities('ems');
 
     const recordAudit = (req, action, entityName, entityId, details) =>
@@ -105,7 +91,7 @@ module.exports = class EmployeeService extends cds.ApplicationService {
     this.before(['CREATE', 'UPDATE'], Employees, async (req) => {
       const data = req.data;
 
-      if (data.email !== undefined && !EMAIL_RE.test(String(data.email).trim())) {
+      if (data.email !== undefined && !isValidEmail(data.email)) {
         return req.error(400, 'Please provide a valid email address.');
       }
 
@@ -154,7 +140,7 @@ module.exports = class EmployeeService extends cds.ApplicationService {
       if (!existing) return req.error(404, 'Leave request not found.');
 
       if (req.data.status !== undefined && req.data.status !== existing.status) {
-        return req.error(400, 'Use the approve or decline action to change leave status.');
+        return req.error(400, 'Use the approve, decline, or cancel action to change leave status.');
       }
       if (existing.status !== 'Pending') {
         return req.error(409, `Cannot modify a ${existing.status.toLowerCase()} leave request.`);
@@ -164,6 +150,7 @@ module.exports = class EmployeeService extends cds.ApplicationService {
 
     const validateLeaveRequest = async (req, existing) => {
       const employeeId = req.data.employee_ID ?? existing?.employee_ID;
+      const leaveType = req.data.type ?? existing?.type ?? 'Annual';
       const startStr = req.data.startDate ?? existing?.startDate;
       const endStr = req.data.endDate ?? existing?.endDate;
 
@@ -202,10 +189,38 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         );
       }
 
-      req.data.days = Math.floor((end - start) / DAY_MS) + 1;
+      const days = Math.floor((end - start) / DAY_MS) + 1;
+
+      if (leaveType === 'Annual') {
+        // shortcut: attributes leave days to startDate's year; split across years if policy requires exact proration
+        const yearPrefix = startStr.slice(0, 4) + '-';
+        const existingAnnualQuery = SELECT.from(DbLeaveRequests)
+          .columns('ID', 'startDate', 'days')
+          .where({
+            employee_ID: employeeId,
+            type: 'Annual',
+            status: { in: ['Pending', 'Approved'] },
+          });
+        if (existing?.ID) existingAnnualQuery.and({ ID: { '!=': existing.ID } });
+
+        const existingAnnual = await existingAnnualQuery;
+        const alreadyBooked = existingAnnual
+          .filter((l) => String(l.startDate).startsWith(yearPrefix))
+          .reduce((sum, l) => sum + Number(l.days || 0), 0);
+
+        if (alreadyBooked + days > ANNUAL_LEAVE_ALLOWANCE) {
+          const remaining = Math.max(0, ANNUAL_LEAVE_ALLOWANCE - alreadyBooked);
+          return req.error(
+            409,
+            `Annual leave exceeds ${ANNUAL_LEAVE_ALLOWANCE}-day allowance for ${startStr.slice(0, 4)} (${remaining} day(s) remaining).`
+          );
+        }
+      }
+
+      req.data.days = days;
     };
 
-    const transitionLeave = async (req, nextStatus) => {
+    const transitionLeave = async (req, nextStatus, auditAction, noteText) => {
       const id = extractId(req.params[0]);
       const current = await SELECT.one.from(DbLeaveRequests).where({ ID: id });
       if (!current) return req.error(404, 'Leave request not found.');
@@ -213,11 +228,11 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         return req.error(409, `Leave request is already ${current.status}.`);
       }
 
-      const note = req.data.note?.trim() || null;
+      const note = noteText?.trim() || null;
       await UPDATE(DbLeaveRequests).set({ status: nextStatus, reviewerNote: note }).where({ ID: id });
       await recordAudit(
         req,
-        nextStatus === 'Approved' ? 'LEAVE_APPROVED' : 'LEAVE_DECLINED',
+        auditAction,
         'LeaveRequests',
         id,
         `Status set to ${nextStatus}${note ? `: ${note}` : ''}`
@@ -225,8 +240,9 @@ module.exports = class EmployeeService extends cds.ApplicationService {
       return SELECT.one.from(LeaveRequests).where({ ID: id });
     };
 
-    this.on('approve', LeaveRequests, (req) => transitionLeave(req, 'Approved'));
-    this.on('decline', LeaveRequests, (req) => transitionLeave(req, 'Rejected'));
+    this.on('approve', LeaveRequests, (req) => transitionLeave(req, 'Approved', 'LEAVE_APPROVED', req.data.note));
+    this.on('decline', LeaveRequests, (req) => transitionLeave(req, 'Rejected', 'LEAVE_DECLINED', req.data.note));
+    this.on('cancel', LeaveRequests, (req) => transitionLeave(req, 'Cancelled', 'LEAVE_CANCELLED', req.data.reason));
 
     // Employee actions
     this.on('promote', Employees, async (req) => {
@@ -239,22 +255,34 @@ module.exports = class EmployeeService extends cds.ApplicationService {
 
       const newRole = req.data.newRole?.trim();
       const newSalary = Number(req.data.newSalary);
+      const oldSalary = Number(current.salary);
       if (!newRole) return req.error(400, 'New role is required.');
       if (!Number.isFinite(newSalary) || newSalary <= 0) {
         return req.error(400, 'New salary must be greater than zero.');
       }
-      if (newSalary < Number(current.salary)) {
+      if (newSalary < oldSalary) {
         return req.error(400, 'New salary cannot be lower than current salary.');
       }
 
       const roundedSalary = round2(newSalary);
+      const changePct = oldSalary > 0 ? round2(((roundedSalary - oldSalary) / oldSalary) * 100) : 0;
+
       await UPDATE(DbEmployees).set({ role: newRole, salary: roundedSalary }).where({ ID: id });
+      await INSERT.into(DbSalaryHistory).entries({
+        employee_ID: id,
+        previousRole: current.role,
+        newRole,
+        previousSalary: oldSalary,
+        newSalary: roundedSalary,
+        changePct,
+        changedBy: req.user?.id || 'anonymous',
+      });
       await recordAudit(
         req,
         'EMPLOYEE_PROMOTED',
         'Employees',
         id,
-        `${current.role} (${current.salary}) -> ${newRole} (${roundedSalary})`
+        `${current.role} (${oldSalary}) -> ${newRole} (${roundedSalary})`
       );
       return SELECT.one.from(Employees).where({ ID: id });
     });
@@ -431,6 +459,39 @@ module.exports = class EmployeeService extends cds.ApplicationService {
           days: leave.days,
         };
       });
+    });
+
+    this.on('exportEmployeesCsv', async () => {
+      const [employees, departments] = await Promise.all([
+        SELECT.from(DbEmployees).orderBy('employeeId'),
+        SELECT.from(DbDepartments).columns('ID', 'code'),
+      ]);
+      const deptCodeById = new Map(departments.map((d) => [d.ID, d.code]));
+
+      const headers = [
+        'employeeId',
+        'fullName',
+        'email',
+        'role',
+        'departmentCode',
+        'status',
+        'hireDate',
+        'salary',
+        'currency',
+      ];
+      const rows = employees.map((emp) => [
+        emp.employeeId,
+        fullNameOf(emp),
+        emp.email,
+        emp.role,
+        emp.department_ID ? deptCodeById.get(emp.department_ID) || '' : '',
+        emp.status,
+        emp.hireDate,
+        emp.salary,
+        emp.currency_code || 'USD',
+      ]);
+
+      return toCsv(headers, rows);
     });
 
     await super.init();

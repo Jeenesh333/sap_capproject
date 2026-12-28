@@ -129,6 +129,15 @@ describe('EMS EmployeeService API', () => {
 
     const mgrAudit = await api('GET', '/AuditLogs', { auth: AUTH.manager });
     assert.equal(mgrAudit.status, 403);
+
+    const empSalaryHistory = await api('GET', '/SalaryHistory', { auth: AUTH.employee });
+    assert.equal(empSalaryHistory.status, 403);
+
+    const mgrSalaryHistory = await api('GET', '/SalaryHistory', { auth: AUTH.manager });
+    assert.equal(mgrSalaryHistory.status, 403);
+
+    const empCsv = await api('GET', '/exportEmployeesCsv()', { auth: AUTH.employee });
+    assert.equal(empCsv.status, 403);
   });
 
   it('validates department fields and blocks deleting occupied departments', async () => {
@@ -279,6 +288,75 @@ describe('EMS EmployeeService API', () => {
       body: { status: 'Approved' },
     });
     assert.equal(patchStatus.status, 400);
+
+    // Extending this pending request should exclude its own 3 days from the 20-day allowance
+    const extended = await api('PATCH', `/LeaveRequests(${created.data.ID})`, {
+      auth: AUTH.employee,
+      body: { endDate: '2027-01-23' }, // 20 days total (exact allowance)
+    });
+    assert.equal(extended.status, 200);
+    assert.equal(extended.data.days, 20);
+
+    // Exceeding the 20-day annual leave allowance must fail with 409
+    const overAllowance = await api('POST', '/LeaveRequests', {
+      auth: AUTH.employee,
+      body: {
+        employee_ID: LIAM_ID,
+        type: 'Annual',
+        startDate: '2027-02-01',
+        endDate: '2027-02-01',
+        reason: '1 day over annual limit',
+      },
+    });
+    assert.equal(overAllowance.status, 409);
+
+    // Reassigning the 20-day pending leave to Aarav works only if Aarav has allowance;
+    // try after adding a 5-day leave for Aarav to verify target employee balance is checked
+    const aaravId = '22222222-2222-4222-8222-222222222201';
+    const aaravLeave = await api('POST', '/LeaveRequests', {
+      auth: AUTH.employee,
+      body: {
+        employee_ID: aaravId,
+        type: 'Annual',
+        startDate: '2027-06-01',
+        endDate: '2027-06-05',
+        reason: 'Summer trip',
+      },
+    });
+    assert.equal(aaravLeave.status, 201);
+
+    const reassignOver = await api('PATCH', `/LeaveRequests(${created.data.ID})`, {
+      auth: AUTH.employee,
+      body: { employee_ID: aaravId },
+    });
+    assert.equal(reassignOver.status, 409);
+
+    // Cancel the pending 20-day request and verify dates and balance are freed
+    const cancelled = await api('POST', `/LeaveRequests(${created.data.ID})/EmployeeService.cancel`, {
+      auth: AUTH.employee,
+      body: { reason: 'Plans changed' },
+    });
+    assert.equal(cancelled.status, 200);
+    assert.equal(cancelled.data.status, 'Cancelled');
+    assert.equal(cancelled.data.reviewerNote, 'Plans changed');
+
+    const repeatCancel = await api('POST', `/LeaveRequests(${created.data.ID})/EmployeeService.cancel`, {
+      auth: AUTH.employee,
+      body: { reason: 'Again' },
+    });
+    assert.equal(repeatCancel.status, 409);
+
+    const rebook = await api('POST', '/LeaveRequests', {
+      auth: AUTH.employee,
+      body: {
+        employee_ID: LIAM_ID,
+        type: 'Annual',
+        startDate: '2027-01-04',
+        endDate: '2027-01-06',
+        reason: 'Rebooked after cancellation',
+      },
+    });
+    assert.equal(rebook.status, 201);
   });
 
   it('approves a pending leave request as Manager and blocks repeated transitions', async () => {
@@ -301,6 +379,12 @@ describe('EMS EmployeeService API', () => {
       body: { reason: 'Changed after approval' },
     });
     assert.equal(editApproved.status, 409);
+
+    const cancelApproved = await api('POST', `/LeaveRequests(${PENDING_LEAVE_ID})/EmployeeService.cancel`, {
+      auth: AUTH.employee,
+      body: { reason: 'Too late to cancel' },
+    });
+    assert.equal(cancelApproved.status, 409);
   });
 
   it('returns employeeLeaveBalance and upcomingLeaves analytics', async () => {
@@ -410,15 +494,53 @@ describe('EMS EmployeeService API', () => {
     assert.equal(Number(eng.budgetUtilizationPct), 80);
   });
 
-  it('records all audit log entries visible to HRAdmin', async () => {
+  it('records all audit log entries and SalaryHistory visible to HRAdmin', async () => {
     const { status, data } = await api('GET', '/AuditLogs', { auth: AUTH.hr });
     assert.equal(status, 200);
 
     const byAction = new Map(data.value.map((entry) => [entry.action, entry]));
     assert.equal(byAction.get('EMPLOYEE_CREATED')?.actor, 'hr');
     assert.equal(byAction.get('LEAVE_APPROVED')?.actor, 'manager');
+    assert.equal(byAction.get('LEAVE_CANCELLED')?.actor, 'employee');
     assert.equal(byAction.get('EMPLOYEE_PROMOTED')?.actor, 'hr');
     assert.equal(byAction.get('EMPLOYEE_TRANSFERRED')?.actor, 'hr');
     assert.equal(byAction.get('EMPLOYEE_TERMINATED')?.actor, 'hr');
+
+    const history = await api('GET', '/SalaryHistory', { auth: AUTH.hr });
+    assert.equal(history.status, 200);
+    assert.equal(history.data.value.length, 1);
+    const entry = history.data.value[0];
+    assert.equal(entry.employee_ID, MAYA_ID);
+    assert.equal(entry.previousRole, 'Senior Backend Engineer');
+    assert.equal(entry.newRole, 'Staff Backend Engineer');
+    assert.equal(Number(entry.previousSalary), 115000);
+    assert.equal(Number(entry.newSalary), 130000);
+    assert.equal(Number(entry.changePct), 13.04);
+    assert.equal(entry.changedBy, 'hr');
+  });
+
+  it('exports employees as formula-safe CSV for Manager and HRAdmin', async () => {
+    const formulaEmp = await api('POST', '/Employees', {
+      auth: AUTH.hr,
+      body: {
+        employeeId: 'EMP-1099',
+        firstName: '=CMD()',
+        lastName: 'Tester',
+        email: 'formula.test@example.com',
+        role: 'QA, Lead',
+        hireDate: '2026-08-01',
+        salary: 90000,
+        department_ID: ENG_ID,
+      },
+    });
+    assert.equal(formulaEmp.status, 201);
+
+    const res = await api('GET', '/exportEmployeesCsv()', { auth: AUTH.manager });
+    assert.equal(res.status, 200);
+    const csv = res.data.value;
+    const lines = csv.split('\r\n');
+    assert.equal(lines[0], 'employeeId,fullName,email,role,departmentCode,status,hireDate,salary,currency');
+    assert.ok(lines.some((line) => line.startsWith('EMP-1001,Aarav Sharma,')));
+    assert.ok(lines.some((line) => line.includes('"\'=CMD() Tester"') && line.includes('"QA, Lead"')));
   });
 });

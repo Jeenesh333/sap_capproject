@@ -18,6 +18,7 @@ type LeaveStatus : String(16) enum {
   Pending;
   Approved;
   Rejected;
+  Cancelled;
 } default 'Pending';
 
 @assert.unique: { code: [code] }
@@ -69,4 +70,15 @@ entity AuditLogs : cuid {
   entityName : String(60) @mandatory;
   entityId   : String(64) @mandatory;
   details    : String(500);
+}
+
+entity SalaryHistory : cuid {
+  effectiveAt    : Timestamp @cds.on.insert: $now;
+  employee       : Association to Employees @mandatory;
+  previousRole   : String(80) @mandatory;
+  newRole        : String(80) @mandatory;
+  previousSalary : Decimal(10, 2) @mandatory;
+  newSalary      : Decimal(10, 2) @mandatory;
+  changePct      : Decimal(6, 2) @mandatory;
+  changedBy      : String(100) @mandatory;
 }

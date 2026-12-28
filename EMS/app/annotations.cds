@@ -103,3 +103,26 @@ annotate EmployeeService.AuditLogs with @(
     ]
   }
 );
+
+annotate EmployeeService.SalaryHistory with @(
+  title : 'Salary History',
+  UI    : {
+    HeaderInfo : {
+      TypeName       : 'Salary Change',
+      TypeNamePlural : 'Salary History',
+      Title          : { Value : newRole },
+      Description    : { Value : employee.employeeId }
+    },
+    SelectionFields : [employee_ID, changedBy],
+    LineItem : [
+      { Value : effectiveAt,         Label : 'Effective At' },
+      { Value : employee.employeeId, Label : 'Employee ID' },
+      { Value : previousRole,        Label : 'Previous Role' },
+      { Value : newRole,             Label : 'New Role' },
+      { Value : previousSalary,      Label : 'Previous Salary' },
+      { Value : newSalary,           Label : 'New Salary' },
+      { Value : changePct,           Label : 'Change %' },
+      { Value : changedBy,           Label : 'Changed By' }
+    ]
+  }
+);
