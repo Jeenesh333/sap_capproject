@@ -15,9 +15,14 @@ EMS/
 ├── docs/
 │   └── EmployeeService.openapi3.json  # Generated OpenAPI 3.0.2 specification
 ├── srv/
+│   ├── lib/
+│   │   ├── utils.js             # Shared date, math, email & ID helpers
+│   │   └── csv.js               # RFC 4180 CSV encoder with formula neutralization
 │   ├── ems-service.cds          # OData V4 service contract (/api/ems) & RBAC rules
 │   └── ems-service.js           # Validation, lifecycle, workflow, audit & analytics handlers
-├── test/ems-service.test.js     # Integration, dashboard & RBAC tests (node:test)
+├── test/
+│   ├── lib.test.js              # Unit tests for utils.js & csv.js
+│   └── ems-service.test.js      # Integration, dashboard & RBAC tests (node:test)
 ├── requests.http                # Ready-to-run REST Client requests
 └── package.json
 ```
@@ -25,22 +30,23 @@ EMS/
 ## Features
 
 - **Data model** (`ems` namespace) with `cuid`, `managed`, and `Currency` aspects from `@sap/cds/common`.
-- **Interactive web dashboard** (`app/index.html`) served at `http://localhost:4004/` with dev-user switching, KPI summary cards, responsive tables, light-dismiss modal dialogs, and light/dark theme support.
+- **Interactive web dashboard** (`app/index.html`) served at `http://localhost:4004/` with dev-user switching, KPI summary cards, employee search/department/status filtering, CSV export, leave balance lookup, `Salary History` tab, responsive tables, light-dismiss modal dialogs, and light/dark theme support.
 - **Role-based access control (RBAC)** using CAP `@requires` / `@restrict`:
-  - Any authenticated user can read `Departments`, `Employees`, and `LeaveRequests`, call `employeeLeaveBalance`, and submit/update pending leave requests.
-  - `Manager` (or `HRAdmin`) can call `approve` / `decline` on `LeaveRequests`, read `departmentSummary()`, and call `upcomingLeaves`.
-  - `HRAdmin` can create/update/delete `Departments` and `Employees`, call `promote`, `transfer`, and `terminate`, delete `LeaveRequests`, and read `AuditLogs`.
+  - Any authenticated user can read `Departments`, `Employees`, and `LeaveRequests`, call `employeeLeaveBalance`, submit/update pending leave requests, and `cancel` pending leaves.
+  - `Manager` (or `HRAdmin`) can call `approve` / `decline` on `LeaveRequests`, read `departmentSummary()`, call `upcomingLeaves`, and export employee CSV (`exportEmployeesCsv()`).
+  - `HRAdmin` can create/update/delete `Departments` and `Employees`, call `promote`, `transfer`, and `terminate`, delete `LeaveRequests`, and read `AuditLogs` and `SalaryHistory`.
 - **Employee lifecycle actions**:
   - `promote(newRole, newSalary)` — rejects terminated employees and pay cuts.
   - `transfer(newDepartment, reason)` — rejects terminated employees, missing departments, and same-department no-ops.
   - `terminate(reason)` — marks employee `Terminated` and automatically declines open `Pending` leave requests.
-- **Leave request workflow**: automatic inclusive `days` calculation, date range validation, overlap detection across `Pending`/`Approved` requests, protection against direct status patching, and `approve`/`decline` bound actions.
+- **Leave request workflow**: automatic inclusive `days` calculation, date range validation, overlap detection across `Pending`/`Approved` requests, 20-day annual leave allowance enforcement (`CREATE`/`UPDATE`), protection against direct status patching, and `approve`/`decline`/`cancel` bound actions.
 - **Department integrity**: non-empty `code`/`name`, non-negative `budget`, and protection against deleting departments that still have active/on-leave employees.
-- **HR analytics functions**:
+- **HR analytics & exports**:
   - `departmentSummary()` — headcount, active count, total salary, average salary, budget, remaining budget, and budget utilization %.
   - `employeeLeaveBalance(employeeId, year)` — annual allowance (20 days), approved days used, pending days, and remaining days.
   - `upcomingLeaves(daysAhead)` — approved leaves overlapping the next `1..365` days (default `30`).
-- **Transactional audit trail**: `AuditLogs` records `EMPLOYEE_CREATED`, `EMPLOYEE_PROMOTED`, `EMPLOYEE_TRANSFERRED`, `EMPLOYEE_TERMINATED`, `LEAVE_APPROVED`, and `LEAVE_DECLINED`.
+  - `exportEmployeesCsv()` — RFC 4180 CSV export with spreadsheet formula-injection neutralization (`=`, `+`, `-`, `@`, `\t`, `\r`).
+- **Transactional audit trail & compensation history**: `AuditLogs` records `EMPLOYEE_CREATED`, `EMPLOYEE_PROMOTED`, `EMPLOYEE_TRANSFERRED`, `EMPLOYEE_TERMINATED`, `LEAVE_APPROVED`, `LEAVE_DECLINED`, and `LEAVE_CANCELLED`; `SalaryHistory` stores structured role/salary diffs and `%` changes from every `promote` action.
 - **OpenAPI 3.0.2 export**: regenerate [`docs/EmployeeService.openapi3.json`](./docs/EmployeeService.openapi3.json) with `npm run openapi`.
 
 ## Mocked Development Users

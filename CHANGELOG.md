@@ -2,6 +2,17 @@
 
 All notable changes to this repository are documented in this file.
 
+## [1.3.0] - 2026-12-29
+
+### Added
+- `EMS`: `LeaveRequests.cancel(reason)` action and `Cancelled` leave status (frees dates and annual leave balance, audited as `LEAVE_CANCELLED`).
+- `EMS`: annual leave allowance enforcement (`20` days/year) on `CREATE` and `UPDATE` of `Annual` leave requests (excluding self on update and checking reassigned target employees).
+- `EMS`: read-only `SalaryHistory` entity (`HRAdmin` only) recording structured role/salary transitions and rounded `changePct` from `promote` actions, with Fiori annotations.
+- `EMS`: `exportEmployeesCsv()` function (`Manager` / `HRAdmin`) with RFC 4180 quoting and spreadsheet formula-injection neutralization (`=`, `+`, `-`, `@`, `\t`, `\r`).
+- `EMS`: extracted pure helper modules `EMS/srv/lib/utils.js` and `EMS/srv/lib/csv.js` with dedicated unit tests in `EMS/test/lib.test.js`.
+- `EMS`: dashboard `<search>` employee filter bar, **Export CSV** button, **Leave Balance** lookup, **Cancel** button on pending leaves, `Cancelled` badge styling, and **Salary History** tab.
+- `EMS`: bumped `EMS/package.json` version to `1.3.0`, updated `npm test` to run `test/*.test.js`, regenerated `EMS/docs/EmployeeService.openapi3.json`, and updated `EMS/requests.http`, `README.md`, and `EMS/README.md`.
+
 ## [1.2.0] - 2026-12-21
 
 ### Added

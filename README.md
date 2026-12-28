@@ -9,15 +9,15 @@ An open-source reference repository built with the [SAP Cloud Application Progra
 
 | Folder | Description |
 | --- | --- |
-| [`EMS/`](./EMS) | **Employee Management System** — CAP v9 reference service with departments, employees, lifecycle actions (`promote`, `transfer`, `terminate`), leave request workflows, RBAC (`@requires`/`@restrict`), transactional audit logs, HR analytics (`departmentSummary`, `employeeLeaveBalance`, `upcomingLeaves`), an exported OpenAPI 3.0.2 spec, a zero-dependency web dashboard, Fiori annotations, `requests.http`, and automated `node:test` integration tests. |
+| [`EMS/`](./EMS) | **Employee Management System** — CAP v9 reference service with departments, employees, lifecycle actions (`promote`, `transfer`, `terminate`), leave request workflows (`approve`, `decline`, `cancel`, 20-day annual allowance), RBAC (`@requires`/`@restrict`), transactional audit logs, `SalaryHistory`, HR analytics (`departmentSummary`, `employeeLeaveBalance`, `upcomingLeaves`), formula-safe CSV export (`exportEmployeesCsv`), an exported OpenAPI 3.0.2 spec, a zero-dependency web dashboard, Fiori annotations, `requests.http`, and automated `node:test` unit + integration tests. |
 | [`my-bookshop/`](./my-bookshop) | Earlier CAP starter project demonstrating basic catalog modeling, input validation, rounded overstock pricing, and unit tests. |
 
 ## What `EMS` Demonstrates for SAP CAP Developers
 
 - **Full employee lifecycle**: create, validate, promote, transfer across departments, and terminate (with automatic rejection of open pending leaves).
 - **Role-based authorization (RBAC)**: separates `Employee`, `Manager`, and `HRAdmin` access with `[development]` mocked users so anyone can clone and test `401`/`403`/`200` flows immediately.
-- **Transactional audit trail**: `AuditLogs` records actor, action, entity, and details for employee creation, promotions, transfers, terminations, and leave decisions.
-- **Leave workflows & HR analytics**: overlap detection, status-patch blocking, annual leave balances, upcoming leave forecasts, average salary, and department budget utilization.
+- **Transactional audit trail & compensation history**: `AuditLogs` records actor, action, entity, and details for employee creation, promotions, transfers, terminations, and leave decisions; `SalaryHistory` stores structured role/salary diffs and `%` changes.
+- **Leave workflows & HR analytics**: overlap detection, 20-day annual leave allowance enforcement, self-service `cancel`, status-patch blocking, annual leave balances, upcoming leave forecasts, average salary, department budget utilization, and formula-injection-safe CSV export.
 - **Zero-dependency dashboard & OpenAPI**: visit `http://localhost:4004/` for an interactive HTML dashboard or open [`EMS/docs/EmployeeService.openapi3.json`](./EMS/docs/EmployeeService.openapi3.json).
 - **Zero-extra-dependency integration testing** using Node's built-in `node:test` + `fetch` against an in-memory SQLite CAP server.
 

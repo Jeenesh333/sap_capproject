@@ -83,6 +83,23 @@ Authorization: Basic manager manager
 GET {{baseUrl}}/departmentSummary()
 Authorization: Basic manager manager
 
+### Cancel a pending leave request (authenticated user)
+POST {{baseUrl}}/LeaveRequests(33333333-3333-4333-8333-333333333301)/EmployeeService.cancel
+Authorization: Basic employee employee
+Content-Type: application/json
+
+{
+  "reason": "Travel plans changed"
+}
+
+### Export employees as formula-safe CSV (Manager or HRAdmin)
+GET {{baseUrl}}/exportEmployeesCsv()
+Authorization: Basic manager manager
+
+### Read compensation history (HRAdmin only)
+GET {{baseUrl}}/SalaryHistory?$orderby=effectiveAt desc
+Authorization: Basic hr hr
+
 ### Read audit trail (HRAdmin only)
 GET {{baseUrl}}/AuditLogs?$orderby=createdAt desc
 Authorization: Basic hr hr
