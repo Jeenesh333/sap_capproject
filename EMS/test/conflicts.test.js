@@ -81,4 +81,54 @@ describe('EMS srv/lib/conflicts', () => {
       ]
     );
   });
+
+  it('handles empty inputs, window clamping, non-contiguous gaps, and >=3 absolute High threshold', () => {
+    assert.deepEqual(findLeaveConflicts([], EMPS, DEPTS, '2027-01-01', '2027-01-31'), []);
+
+    const largeEng = [
+      ...EMPS,
+      ...['6', '7', '8', '9', '10'].map((n) => ({
+        ID: `e${n}`,
+        employeeId: `EMP-${n}`,
+        firstName: 'Dev',
+        lastName: n,
+        status: 'Active',
+        department_ID: 'd-eng',
+      })),
+    ]; // 8 non-terminated ENG members -> 3/8 = 37.5% < 50%, still High because employeeCount >= 3
+    const leaves = [
+      { employee_ID: 'e1', status: 'Approved', startDate: '2026-12-20', endDate: '2027-01-02' },
+      { employee_ID: 'e2', status: 'Approved', startDate: '2026-12-25', endDate: '2027-01-02' },
+      { employee_ID: 'e3', status: 'Pending', startDate: '2027-01-01', endDate: '2027-01-01' },
+      // gap on Jan 3-4, second overlap on Jan 5
+      { employee_ID: 'e1', status: 'Approved', startDate: '2027-01-05', endDate: '2027-01-05' },
+      { employee_ID: 'e2', status: 'Approved', startDate: '2027-01-05', endDate: '2027-01-05' },
+    ];
+    const result = findLeaveConflicts(leaves, largeEng, DEPTS, '2027-01-01', '2027-01-10');
+    assert.deepEqual(
+      result.map((r) => [r.startDate, r.endDate, r.employeeCount, r.severity]),
+      [
+        ['2027-01-01', '2027-01-01', 3, 'High'],
+        ['2027-01-02', '2027-01-02', 2, 'Medium'],
+        ['2027-01-05', '2027-01-05', 2, 'Medium'],
+      ]
+    );
+  });
+
+  it('excludes terminated employees from the department headcount denominator', () => {
+    const team = [
+      { ID: 'a', employeeId: 'EMP-A', firstName: 'A', lastName: 'One', status: 'Active', department_ID: 'd-eng' },
+      { ID: 'b', employeeId: 'EMP-B', firstName: 'B', lastName: 'Two', status: 'Active', department_ID: 'd-eng' },
+      { ID: 'c', employeeId: 'EMP-C', firstName: 'C', lastName: 'Three', status: 'Active', department_ID: 'd-eng' },
+      { ID: 'd', employeeId: 'EMP-D', firstName: 'D', lastName: 'Four', status: 'Active', department_ID: 'd-eng' },
+      { ID: 't', employeeId: 'EMP-T', firstName: 'T', lastName: 'Gone', status: 'Terminated', department_ID: 'd-eng' },
+    ]; // 4 non-terminated -> 2/4 = 50% => High (would be 2/5 = 40% Medium if terminated counted)
+    const leaves = [
+      { employee_ID: 'a', status: 'Approved', startDate: '2027-01-05', endDate: '2027-01-05' },
+      { employee_ID: 'b', status: 'Approved', startDate: '2027-01-05', endDate: '2027-01-05' },
+    ];
+    const result = findLeaveConflicts(leaves, team, DEPTS, '2027-01-01', '2027-01-10');
+    assert.equal(result.length, 1);
+    assert.equal(result[0].severity, 'High');
+  });
 });

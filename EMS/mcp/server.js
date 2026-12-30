@@ -217,6 +217,10 @@ async function handleRequest(msg) {
 }
 
 function main() {
+  process.stdout.on('error', (err) => {
+    if (err.code === 'EPIPE') process.exit(0);
+    throw err;
+  });
   const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
   rl.on('line', (line) => {
     const trimmed = line.trim();

@@ -75,8 +75,8 @@ function findLeaveConflicts(leaves, employees, departments, todayStr, cutoffStr)
       }
 
       const empIds = [...empStatuses.keys()].sort((a, b) => {
-        const ea = empById.get(a).employeeId;
-        const eb = empById.get(b).employeeId;
+        const ea = empById.get(a).employeeId || '';
+        const eb = empById.get(b).employeeId || '';
         return ea.localeCompare(eb);
       });
       const statuses = [...new Set([...empStatuses.values()].flatMap((s) => [...s]))].sort();

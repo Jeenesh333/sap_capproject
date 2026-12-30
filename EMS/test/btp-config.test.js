@@ -4,36 +4,59 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
-const EXPECTED_ROLES = ['Employee', 'Manager', 'HRAdmin'];
+const BUILTIN_ROLES = new Set(['authenticated-user', 'any', 'system-user', 'internal-user']);
+
+function extractCdsRoles(cdsSource) {
+  const roles = new Set();
+  for (const match of cdsSource.matchAll(/@requires:\s*(?:'([^']+)'|\[([^\]]+)\])/g)) {
+    const raw = match[1] ? `'${match[1]}'` : match[2];
+    for (const r of raw.matchAll(/'([^']+)'/g)) {
+      if (!BUILTIN_ROLES.has(r[1])) roles.add(r[1]);
+    }
+  }
+  for (const match of cdsSource.matchAll(/\bto:\s*(?:'([^']+)'|\[([^\]]+)\])/g)) {
+    const raw = match[1] ? `'${match[1]}'` : match[2];
+    for (const r of raw.matchAll(/'([^']+)'/g)) {
+      if (!BUILTIN_ROLES.has(r[1])) roles.add(r[1]);
+    }
+  }
+  return roles;
+}
 
 describe('EMS BTP deployment configuration', () => {
-  it('xs-security.json defines scopes, role-templates, and role-collections matching ems-service.cds roles', () => {
+  it('xs-security.json defines consistent scopes, role-templates, and role-collections matching ems-service.cds', () => {
     const raw = fs.readFileSync(path.join(ROOT, 'xs-security.json'), 'utf8');
     const xs = JSON.parse(raw);
     assert.equal(xs.xsappname, 'ems');
     assert.equal(xs['tenant-mode'], 'dedicated');
 
     const scopeNames = new Set((xs.scopes || []).map((s) => s.name));
-    const templateNames = new Set((xs['role-templates'] || []).map((t) => t.name));
+    const templates = xs['role-templates'] || [];
+    const templateByName = new Map(templates.map((t) => [t.name, t]));
     const cdsSource = fs.readFileSync(path.join(ROOT, 'srv', 'ems-service.cds'), 'utf8');
 
-    for (const role of EXPECTED_ROLES) {
+    for (const role of extractCdsRoles(cdsSource)) {
       assert.ok(scopeNames.has(`$XSAPPNAME.${role}`), `missing scope $XSAPPNAME.${role}`);
-      assert.ok(templateNames.has(role), `missing role-template ${role}`);
-    }
-    // Every non-builtin role referenced in ems-service.cds must exist in xs-security.json
-    const cdsRoles = [...cdsSource.matchAll(/'(HRAdmin|Manager|Employee)'/g)].map((m) => m[1]);
-    for (const role of new Set(cdsRoles)) {
-      assert.ok(templateNames.has(role), `CDS role ${role} missing in xs-security.json`);
+      const tpl = templateByName.get(role);
+      assert.ok(tpl, `missing role-template ${role}`);
+      assert.ok(tpl['scope-references'].includes(`$XSAPPNAME.${role}`), `template ${role} missing its scope`);
     }
 
-    const hrCollection = (xs['role-collections'] || []).find((c) => c.name === 'EMS_HRAdmin');
-    assert.ok(hrCollection);
-    assert.ok(hrCollection['role-template-references'].includes('$XSAPPNAME.HRAdmin'));
-    assert.ok(hrCollection['role-template-references'].includes('$XSAPPNAME.Manager'));
+    for (const tpl of templates) {
+      for (const ref of tpl['scope-references'] || []) {
+        assert.ok(scopeNames.has(ref), `template ${tpl.name} references unknown scope ${ref}`);
+      }
+    }
+
+    for (const col of xs['role-collections'] || []) {
+      for (const ref of col['role-template-references'] || []) {
+        const name = ref.replace('$XSAPPNAME.', '');
+        assert.ok(templateByName.has(name), `collection ${col.name} references unknown template ${ref}`);
+      }
+    }
   });
 
-  it('mta.yaml declares ems-srv, ems-db-deployer, ems-db, and ems-auth referencing xs-security.json', () => {
+  it('mta.yaml declares ems-srv, ems-db-deployer, ems-db, ems-auth, and /health/ready check', () => {
     const yaml = fs.readFileSync(path.join(ROOT, 'mta.yaml'), 'utf8');
     assert.match(yaml, /_schema-version:\s*["']?3\.2["']?/);
     assert.match(yaml, /^ID:\s*ems\s*$/m);
@@ -44,5 +67,7 @@ describe('EMS BTP deployment configuration', () => {
     assert.match(yaml, /path:\s*\.\/xs-security\.json/);
     assert.match(yaml, /service:\s*xsuaa/);
     assert.match(yaml, /service:\s*hana/);
+    assert.match(yaml, /health-check-type:\s*http/);
+    assert.match(yaml, /health-check-http-endpoint:\s*\/health\/ready/);
   });
 });
