@@ -21,6 +21,7 @@ let server;
 let rootUrl;
 let baseUrl;
 let createdEmployeeId;
+const emittedEvents = [];
 
 async function api(method, urlPath, { body, auth } = {}) {
   const headers = {};
@@ -46,7 +47,13 @@ describe('EMS EmployeeService API', () => {
     cds.env.requires.db = { kind: 'sqlite', credentials: { url: ':memory:' } };
     const db = await cds.deploy('*').to('db', { silent: true });
     cds.db = db;
-    server = await cds.server({ port: 0, root: PROJECT_ROOT });
+    const startServer = require('../srv/server');
+    server = await startServer({ port: 0, root: PROJECT_ROOT });
+    const empSrv = cds.services.EmployeeService;
+    if (empSrv) {
+      empSrv.on('EmployeePromoted', (msg) => emittedEvents.push({ event: 'EmployeePromoted', data: msg.data }));
+      empSrv.on('LeaveStatusChanged', (msg) => emittedEvents.push({ event: 'LeaveStatusChanged', data: msg.data }));
+    }
     const addr = server.address();
     rootUrl = `http://127.0.0.1:${addr.port}`;
     baseUrl = `${rootUrl}/api/ems`;
@@ -577,6 +584,32 @@ describe('EMS EmployeeService API', () => {
     assert.equal(Number(eng.budgetUtilizationPct), 80);
   });
 
+  it('exposes unauthenticated /health and /health/ready probes with safe X-Correlation-ID header', async () => {
+    const live = await fetch(`${rootUrl}/health`);
+    assert.equal(live.status, 200);
+    assert.equal((await live.json()).status, 'UP');
+    assert.match(live.headers.get('x-correlation-id') || '', /^[0-9a-f-]{36}$/i);
+
+    const ready = await fetch(`${rootUrl}/health/ready`);
+    assert.equal(ready.status, 200);
+    const body = await ready.json();
+    assert.equal(body.status, 'UP');
+    assert.equal(body.db, 'UP');
+    assert.equal(body.service, 'ems');
+    assert.match(ready.headers.get('x-correlation-id') || '', /^[0-9a-f-]{36}$/i);
+
+    const echoed = await fetch(`${rootUrl}/health/ready`, {
+      headers: { 'X-Correlation-ID': 'trace-abc-123' },
+    });
+    assert.equal(echoed.headers.get('x-correlation-id'), 'trace-abc-123');
+
+    const bad = await fetch(`${rootUrl}/health/ready`, {
+      headers: { 'X-Correlation-ID': 'bad id with spaces!!!' },
+    });
+    assert.notEqual(bad.headers.get('x-correlation-id'), 'bad id with spaces!!!');
+    assert.match(bad.headers.get('x-correlation-id') || '', /^[0-9a-f-]{36}$/i);
+  });
+
   it('records all audit log entries and SalaryHistory visible to HRAdmin', async () => {
     const { status, data } = await api('GET', '/AuditLogs', { auth: AUTH.hr });
     assert.equal(status, 200);
@@ -600,6 +633,25 @@ describe('EMS EmployeeService API', () => {
     assert.equal(Number(entry.newSalary), 130000);
     assert.equal(Number(entry.changePct), 13.04);
     assert.equal(entry.changedBy, 'hr');
+
+    const promotedEvt = emittedEvents.find((e) => e.event === 'EmployeePromoted');
+    assert.ok(promotedEvt, 'expected EmployeePromoted domain event');
+    assert.equal(promotedEvt.data.employeeId, 'EMP-1002');
+    assert.equal(Number(promotedEvt.data.newSalary), 130000);
+    assert.equal(promotedEvt.data.changedBy, 'hr');
+
+    const approvedEvt = emittedEvents.find(
+      (e) => e.event === 'LeaveStatusChanged' && e.data.leaveId === PENDING_LEAVE_ID && e.data.newStatus === 'Approved'
+    );
+    assert.ok(approvedEvt, 'expected LeaveStatusChanged Approved event');
+    assert.equal(approvedEvt.data.previousStatus, 'Pending');
+    assert.equal(approvedEvt.data.actor, 'manager');
+
+    const cancelledEvt = emittedEvents.find(
+      (e) => e.event === 'LeaveStatusChanged' && e.data.newStatus === 'Cancelled'
+    );
+    assert.ok(cancelledEvt, 'expected LeaveStatusChanged Cancelled event');
+    assert.equal(cancelledEvt.data.actor, 'employee');
   });
 
   it('exports employees as formula-safe CSV for Manager and HRAdmin', async () => {

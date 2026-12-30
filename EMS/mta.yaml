@@ -26,6 +26,8 @@ modules:
     parameters:
       instances: 1
       buildpack: nodejs_buildpack
+      health-check-type: http
+      health-check-http-endpoint: /health/ready
     build-parameters:
       builder: npm-ci
     provides:

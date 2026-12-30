@@ -245,6 +245,15 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         id,
         `Status set to ${nextStatus}${note ? `: ${note}` : ''}`
       );
+      const emp = await SELECT.one.from(DbEmployees).columns('employeeId').where({ ID: current.employee_ID });
+      await this.emit('LeaveStatusChanged', {
+        leaveId: id,
+        employeeId: emp?.employeeId || null,
+        previousStatus: current.status,
+        newStatus: nextStatus,
+        actor: req.user?.id || 'anonymous',
+        note,
+      });
       return SELECT.one.from(LeaveRequests).where({ ID: id });
     };
 
@@ -297,6 +306,15 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         id,
         `${current.role} (${oldSalary}) -> ${newRole} (${roundedSalary})`
       );
+      await this.emit('EmployeePromoted', {
+        employeeId: current.employeeId,
+        previousRole: current.role,
+        newRole,
+        previousSalary: oldSalary,
+        newSalary: roundedSalary,
+        changePct,
+        changedBy: req.user?.id || 'anonymous',
+      });
       return SELECT.one.from(Employees).where({ ID: id });
     });
 

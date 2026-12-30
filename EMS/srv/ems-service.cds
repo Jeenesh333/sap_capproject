@@ -108,4 +108,24 @@ service EmployeeService @(path: '/api/ems') {
 
   @requires: ['Manager', 'HRAdmin']
   function exportEmployeesCsv() returns LargeString;
+
+  // Domain events (ready for SAP Event Mesh binding in production)
+  event EmployeePromoted {
+    employeeId     : String(16);
+    previousRole   : String(80);
+    newRole        : String(80);
+    previousSalary : Decimal(10, 2);
+    newSalary      : Decimal(10, 2);
+    changePct      : Decimal(6, 2);
+    changedBy      : String(100);
+  }
+
+  event LeaveStatusChanged {
+    leaveId        : UUID;
+    employeeId     : String(16);
+    previousStatus : String(16);
+    newStatus      : String(16);
+    actor          : String(100);
+    note           : String(200);
+  }
 }
