@@ -92,6 +92,10 @@ Content-Type: application/json
   "reason": "Travel plans changed"
 }
 
+### Department leave conflicts summary (Manager or HRAdmin)
+GET {{baseUrl}}/leaveConflictsSummary(daysAhead=30)
+Authorization: Basic manager manager
+
 ### Export employees as formula-safe CSV (Manager or HRAdmin)
 GET {{baseUrl}}/exportEmployeesCsv()
 Authorization: Basic manager manager

@@ -14,15 +14,24 @@ EMS/
 │   └── data/                    # Synthetic CSV seed data
 ├── docs/
 │   └── EmployeeService.openapi3.json  # Generated OpenAPI 3.0.2 specification
+├── mcp/
+│   ├── server.js                # Zero-dependency stdio MCP server (Claude / Joule)
+│   └── README.md                # MCP & Joule Studio integration setup
 ├── srv/
 │   ├── lib/
 │   │   ├── utils.js             # Shared date, math, email & ID helpers
-│   │   └── csv.js               # RFC 4180 CSV encoder with formula neutralization
+│   │   ├── csv.js               # RFC 4180 CSV encoder with formula neutralization
+│   │   └── conflicts.js         # Sweep-line department leave conflict detector
 │   ├── ems-service.cds          # OData V4 service contract (/api/ems) & RBAC rules
 │   └── ems-service.js           # Validation, lifecycle, workflow, audit & analytics handlers
 ├── test/
 │   ├── lib.test.js              # Unit tests for utils.js & csv.js
+│   ├── conflicts.test.js        # Unit tests for conflicts.js
+│   ├── btp-config.test.js       # Structure checks for xs-security.json & mta.yaml
+│   ├── mcp.test.js              # End-to-end stdio MCP server tests
 │   └── ems-service.test.js      # Integration, dashboard & RBAC tests (node:test)
+├── mta.yaml                     # BTP Cloud Foundry MTA 3.2 deployment template
+├── xs-security.json             # XSUAA scopes/role-templates matching CDS roles
 ├── requests.http                # Ready-to-run REST Client requests
 └── package.json
 ```
@@ -45,7 +54,10 @@ EMS/
   - `departmentSummary()` — headcount, active count, total salary, average salary, budget, remaining budget, and budget utilization %.
   - `employeeLeaveBalance(employeeId, year)` — annual allowance (20 days), approved days used, pending days, and remaining days.
   - `upcomingLeaves(daysAhead)` — approved leaves overlapping the next `1..365` days (default `30`).
+  - `leaveConflictsSummary(daysAhead)` — contiguous overlapping `Pending`/`Approved` absence windows across 2+ non-terminated employees in the same department, flagged `High` or `Medium` severity.
   - `exportEmployeesCsv()` — RFC 4180 CSV export with spreadsheet formula-injection neutralization (`=`, `+`, `-`, `@`, `\t`, `\r`).
+- **MCP server & Joule Studio integration**: run `npm run mcp` ([`mcp/README.md`](./mcp/README.md)) to expose live `get_leave_conflicts`, `get_department_summary`, and `get_leave_balance` tools to Claude Desktop / Claude Code over stdio, or import the OpenAPI spec into SAP Joule Studio Actions.
+- **BTP Cloud Foundry template**: [`xs-security.json`](./xs-security.json) and [`mta.yaml`](./mta.yaml) map `Employee`, `Manager`, and `HRAdmin` scopes/role-templates/role-collections to an XSUAA + HANA HDI container layout (*template only—not tested against a live BTP subaccount*).
 - **Transactional audit trail & compensation history**: `AuditLogs` records `EMPLOYEE_CREATED`, `EMPLOYEE_PROMOTED`, `EMPLOYEE_TRANSFERRED`, `EMPLOYEE_TERMINATED`, `LEAVE_APPROVED`, `LEAVE_DECLINED`, and `LEAVE_CANCELLED`; `SalaryHistory` stores structured role/salary diffs and `%` changes from every `promote` action.
 - **OpenAPI 3.0.2 export**: regenerate [`docs/EmployeeService.openapi3.json`](./docs/EmployeeService.openapi3.json) with `npm run openapi`.
 
@@ -76,7 +88,8 @@ Open `http://localhost:4004` to use the web dashboard.
 npm test      # Run node:test integration, RBAC & dashboard tests
 npm run build # Build deployment artifacts into gen/
 npm run openapi # Export OpenAPI 3.0.2 spec to docs/
-npm run watch # Live reload dev server
+npm run mcp     # Start stdio MCP server against EMS_BASE_URL
+npm run watch   # Live reload dev server
 ```
 
 ## Example Requests

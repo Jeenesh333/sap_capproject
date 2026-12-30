@@ -3236,6 +3236,64 @@
         }
       }
     },
+    "/leaveConflictsSummary": {
+      "get": {
+        "summary": "Invokes function leaveConflictsSummary",
+        "tags": [
+          "Service Operations"
+        ],
+        "parameters": [
+          {
+            "required": false,
+            "in": "query",
+            "name": "daysAhead",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "nullable": true,
+              "default": "null"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Collection of LeaveConflictItem",
+                  "properties": {
+                    "@count": {
+                      "$ref": "#/components/schemas/count"
+                    },
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/EmployeeService.LeaveConflictItem"
+                          }
+                        ],
+                        "nullable": true
+                      }
+                    },
+                    "@nextLink": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/error"
+          }
+        }
+      }
+    },
     "/upcomingLeaves": {
       "get": {
         "summary": "Invokes function upcomingLeaves",
@@ -4109,6 +4167,65 @@
           "remainingDays": {
             "type": "integer",
             "format": "int32",
+            "nullable": true
+          }
+        }
+      },
+      "EmployeeService.LeaveConflictItem": {
+        "title": "LeaveConflictItem",
+        "type": "object",
+        "properties": {
+          "departmentCode": {
+            "type": "string",
+            "maxLength": 10,
+            "nullable": true
+          },
+          "departmentName": {
+            "type": "string",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2017-04-13",
+            "nullable": true
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2017-04-13",
+            "nullable": true
+          },
+          "overlapDays": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "employeeCount": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "employees": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 140,
+              "nullable": true
+            }
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 16,
+              "nullable": true
+            }
+          },
+          "severity": {
+            "type": "string",
+            "maxLength": 10,
             "nullable": true
           }
         }

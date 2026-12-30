@@ -2,6 +2,15 @@
 
 All notable changes to this repository are documented in this file.
 
+## [1.4.0] - 2026-12-31
+
+### Added
+- `EMS`: `leaveConflictsSummary(daysAhead)` OData V4 function (`Manager`/`HRAdmin`) and pure sweep-line helper `EMS/srv/lib/conflicts.js` detecting overlapping `Pending`/`Approved` department absences (`High`/`Medium` severity) with unit and integration tests.
+- `EMS`: zero-dependency stdio MCP server (`EMS/mcp/server.js`, `npm run mcp`, `EMS/mcp/README.md`) exposing `get_leave_conflicts`, `get_department_summary`, and `get_leave_balance` for Claude Desktop / Claude Code, plus end-to-end stdio tests (`EMS/test/mcp.test.js`).
+- `EMS`: SAP BTP Cloud Foundry deployment templates (`EMS/xs-security.json` and `EMS/mta.yaml`) aligned with `Employee`, `Manager`, and `HRAdmin` roles, with automated structure/parity checks (`EMS/test/btp-config.test.js`). *(Template only—untested on a live BTP subaccount.)*
+- Real EMS dashboard screenshot embedded in root `README.md` (`docs/screenshots/ems-dashboard.png`).
+- Bumped `EMS/package.json` version to `1.4.0`, regenerated `EMS/docs/EmployeeService.openapi3.json`, and updated `EMS/requests.http`, `README.md`, and `EMS/README.md`.
+
 ## [1.3.0] - 2026-12-29
 
 ### Added
