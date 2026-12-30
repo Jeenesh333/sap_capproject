@@ -88,11 +88,22 @@ describe('EMS EmployeeService API', () => {
     assert.equal(status, 401);
   });
 
-  it('lists seeded employees with virtual fullName for authenticated users', async () => {
+  it('lists seeded employees with virtual fullName and statusCriticality for authenticated users', async () => {
     const { status, data } = await api('GET', '/Employees?$orderby=employeeId', { auth: AUTH.employee });
     assert.equal(status, 200);
     assert.equal(data.value.length, 5);
     assert.equal(data.value[0].fullName, 'Aarav Sharma');
+    assert.equal(data.value[0].statusCriticality, 3); // Active
+    assert.equal(data.value[4].statusCriticality, 2); // OnLeave
+
+    const leaves = await api('GET', '/LeaveRequests', { auth: AUTH.employee });
+    assert.equal(leaves.status, 200);
+    const pending = leaves.data.value.find((l) => l.status === 'Pending');
+    const approved = leaves.data.value.find((l) => l.status === 'Approved');
+    const rejected = leaves.data.value.find((l) => l.status === 'Rejected');
+    assert.equal(pending.statusCriticality, 2);
+    assert.equal(approved.statusCriticality, 3);
+    assert.equal(rejected.statusCriticality, 1);
   });
 
   it('enforces role-based authorization on privileged operations', async () => {
@@ -546,6 +557,7 @@ describe('EMS EmployeeService API', () => {
     });
     assert.equal(terminated.status, 200);
     assert.equal(terminated.data.status, 'Terminated');
+    assert.equal(terminated.data.statusCriticality, 1);
 
     const updatedLeave = await api('GET', `/LeaveRequests(${leave.data.ID})`, { auth: AUTH.hr });
     assert.equal(updatedLeave.data.status, 'Rejected');

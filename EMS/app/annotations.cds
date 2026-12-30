@@ -1,7 +1,7 @@
 using EmployeeService from '../srv/ems-service';
 
 annotate EmployeeService.Departments with @(
-  title : 'Departments',
+  title : '{i18n>departmentsTitle}',
   UI    : {
     HeaderInfo : {
       TypeName       : 'Department',
@@ -9,6 +9,7 @@ annotate EmployeeService.Departments with @(
       Title          : { Value : name },
       Description    : { Value : code }
     },
+    SelectionFields : [code],
     LineItem : [
       { Value : code,       Label : 'Code' },
       { Value : name,       Label : 'Department' },
@@ -18,8 +19,28 @@ annotate EmployeeService.Departments with @(
   }
 );
 
+annotate EmployeeService.Employees with {
+  status @title : 'Status';
+  department @(
+    title  : 'Department',
+    Common : {
+      Text            : department.name,
+      TextArrangement : #TextOnly,
+      ValueList       : {
+        Label          : 'Departments',
+        CollectionPath : 'Departments',
+        Parameters     : [
+          { $Type : 'Common.ValueListParameterInOut',       LocalDataProperty : department_ID, ValueListProperty : 'ID' },
+          { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'code' },
+          { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'name' }
+        ]
+      }
+    }
+  );
+};
+
 annotate EmployeeService.Employees with @(
-  title : 'Employees',
+  title : '{i18n>employeesTitle}',
   UI    : {
     HeaderInfo : {
       TypeName       : 'Employee',
@@ -27,15 +48,43 @@ annotate EmployeeService.Employees with @(
       Title          : { Value : fullName },
       Description    : { Value : role }
     },
+    HeaderFacets : [
+      {
+        $Type  : 'UI.ReferenceFacet',
+        ID     : 'StatusKPI',
+        Target : '@UI.DataPoint#Status'
+      },
+      {
+        $Type  : 'UI.ReferenceFacet',
+        ID     : 'SalaryKPI',
+        Target : '@UI.DataPoint#Salary'
+      }
+    ],
+    DataPoint #Status : {
+      Title       : 'Status',
+      Value       : status,
+      Criticality : statusCriticality
+    },
+    DataPoint #Salary : {
+      Title : 'Annual Salary',
+      Value : salary
+    },
     SelectionFields : [department_ID, status],
     LineItem : [
       { Value : employeeId,      Label : 'Employee ID' },
       { Value : fullName,        Label : 'Name' },
-      { Value : email,           Label : 'Email' },
       { Value : role,            Label : 'Role' },
-      { Value : department.name, Label : 'Department' },
-      { Value : status,          Label : 'Status' },
-      { Value : salary,          Label : 'Salary' }
+      { Value : department_ID,   Label : 'Department' },
+      { Value : status,          Label : 'Status', Criticality : statusCriticality, CriticalityRepresentation : #WithIcon },
+      { Value : salary,          Label : 'Salary' },
+      { $Type : 'UI.DataFieldForAction', Action : 'EmployeeService.promote',   Label : '{i18n>actionPromote}' },
+      { $Type : 'UI.DataFieldForAction', Action : 'EmployeeService.transfer',  Label : '{i18n>actionTransfer}' },
+      { $Type : 'UI.DataFieldForAction', Action : 'EmployeeService.terminate', Label : '{i18n>actionTerminate}', Criticality : #Negative }
+    ],
+    Identification : [
+      { $Type : 'UI.DataFieldForAction', Action : 'EmployeeService.promote',   Label : '{i18n>actionPromote}' },
+      { $Type : 'UI.DataFieldForAction', Action : 'EmployeeService.transfer',  Label : '{i18n>actionTransfer}' },
+      { $Type : 'UI.DataFieldForAction', Action : 'EmployeeService.terminate', Label : '{i18n>actionTerminate}', Criticality : #Negative }
     ],
     Facets : [
       {
@@ -43,25 +92,51 @@ annotate EmployeeService.Employees with @(
         ID     : 'EmployeeDetails',
         Label  : 'Employee Details',
         Target : '@UI.FieldGroup#Details'
+      },
+      {
+        $Type  : 'UI.ReferenceFacet',
+        ID     : 'EmployeeLeaves',
+        Label  : '{i18n>leaveRequestsTitle}',
+        Target : 'leaveRequests/@UI.LineItem'
       }
     ],
     FieldGroup #Details : {
       Data : [
-        { Value : employeeId, Label : 'Employee ID' },
-        { Value : firstName,  Label : 'First Name' },
-        { Value : lastName,   Label : 'Last Name' },
-        { Value : email,      Label : 'Email' },
-        { Value : role,       Label : 'Role' },
-        { Value : status,     Label : 'Status' },
-        { Value : hireDate,   Label : 'Hire Date' },
-        { Value : salary,     Label : 'Salary' }
+        { Value : employeeId,    Label : 'Employee ID' },
+        { Value : firstName,     Label : 'First Name' },
+        { Value : lastName,      Label : 'Last Name' },
+        { Value : email,         Label : 'Email' },
+        { Value : role,          Label : 'Role' },
+        { Value : department_ID, Label : 'Department' },
+        { Value : status,        Label : 'Status', Criticality : statusCriticality },
+        { Value : hireDate,      Label : 'Hire Date' },
+        { Value : salary,        Label : 'Salary' }
       ]
     }
   }
 );
 
+annotate EmployeeService.LeaveRequests with {
+  employee @(
+    title  : 'Employee',
+    Common : {
+      Text            : employee.lastName,
+      TextArrangement : #TextFirst,
+      ValueList       : {
+        Label          : 'Employees',
+        CollectionPath : 'Employees',
+        Parameters     : [
+          { $Type : 'Common.ValueListParameterInOut',       LocalDataProperty : employee_ID, ValueListProperty : 'ID' },
+          { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'employeeId' },
+          { $Type : 'Common.ValueListParameterDisplayOnly', ValueListProperty : 'lastName' }
+        ]
+      }
+    }
+  );
+};
+
 annotate EmployeeService.LeaveRequests with @(
-  title : 'Leave Requests',
+  title : '{i18n>leaveRequestsTitle}',
   UI    : {
     HeaderInfo : {
       TypeName       : 'Leave Request',
@@ -71,20 +146,22 @@ annotate EmployeeService.LeaveRequests with @(
     },
     SelectionFields : [status, type],
     LineItem : [
-      { Value : employee.employeeId, Label : 'Employee ID' },
-      { Value : employee.lastName,   Label : 'Last Name' },
-      { Value : type,                Label : 'Type' },
-      { Value : startDate,           Label : 'Start Date' },
-      { Value : endDate,             Label : 'End Date' },
-      { Value : days,                Label : 'Days' },
-      { Value : status,              Label : 'Status' },
-      { Value : reviewerNote,        Label : 'Reviewer Note' }
+      { Value : employee_ID,  Label : 'Employee' },
+      { Value : type,         Label : 'Type' },
+      { Value : startDate,    Label : 'Start Date' },
+      { Value : endDate,      Label : 'End Date' },
+      { Value : days,         Label : 'Days' },
+      { Value : status,       Label : 'Status', Criticality : statusCriticality, CriticalityRepresentation : #WithIcon },
+      { Value : reviewerNote, Label : 'Reviewer Note' },
+      { $Type : 'UI.DataFieldForAction', Action : 'EmployeeService.approve', Label : '{i18n>actionApprove}', Criticality : #Positive },
+      { $Type : 'UI.DataFieldForAction', Action : 'EmployeeService.decline', Label : '{i18n>actionDecline}', Criticality : #Negative },
+      { $Type : 'UI.DataFieldForAction', Action : 'EmployeeService.cancel',  Label : '{i18n>actionCancel}' }
     ]
   }
 );
 
 annotate EmployeeService.AuditLogs with @(
-  title : 'Audit Logs',
+  title : '{i18n>auditLogsTitle}',
   UI    : {
     HeaderInfo : {
       TypeName       : 'Audit Log',
@@ -105,7 +182,7 @@ annotate EmployeeService.AuditLogs with @(
 );
 
 annotate EmployeeService.SalaryHistory with @(
-  title : 'Salary History',
+  title : '{i18n>salaryHistoryTitle}',
   UI    : {
     HeaderInfo : {
       TypeName       : 'Salary Change',

@@ -17,7 +17,8 @@ service EmployeeService @(path: '/api/ems') {
   ]
   entity Employees as projection on ems.Employees {
     *,
-    virtual null as fullName : String(121)
+    virtual null as fullName          : String(121),
+    virtual null as statusCriticality : Integer
   } actions {
     @requires: 'HRAdmin'
     action promote(newRole : String(80), newSalary : Decimal(10, 2)) returns Employees;
@@ -32,7 +33,10 @@ service EmployeeService @(path: '/api/ems') {
     { grant: 'DELETE',                               to: 'HRAdmin' },
     { grant: ['approve', 'decline'],                 to: ['Manager', 'HRAdmin'] }
   ]
-  entity LeaveRequests as projection on ems.LeaveRequests actions {
+  entity LeaveRequests as projection on ems.LeaveRequests {
+    *,
+    virtual null as statusCriticality : Integer
+  } actions {
     @requires: ['Manager', 'HRAdmin']
     action approve(note : String(200)) returns LeaveRequests;
     @requires: ['Manager', 'HRAdmin']

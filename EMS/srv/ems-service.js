@@ -12,6 +12,22 @@ const {
 const { toCsv } = require('./lib/csv');
 const { findLeaveConflicts } = require('./lib/conflicts');
 
+const EMPLOYEE_CRITICALITY = { Active: 3, OnLeave: 2, Terminated: 1 };
+const LEAVE_CRITICALITY = { Approved: 3, Pending: 2, Rejected: 1, Cancelled: 0 };
+
+function enrichEmployee(row) {
+  if (!row) return row;
+  if (row.firstName || row.lastName) row.fullName = fullNameOf(row);
+  if (row.status) row.statusCriticality = EMPLOYEE_CRITICALITY[row.status] ?? 0;
+  return row;
+}
+
+function enrichLeave(row) {
+  if (!row) return row;
+  if (row.status) row.statusCriticality = LEAVE_CRITICALITY[row.status] ?? 0;
+  return row;
+}
+
 module.exports = class EmployeeService extends cds.ApplicationService {
   async init() {
     const { Departments, Employees, LeaveRequests } = this.entities;
@@ -64,11 +80,13 @@ module.exports = class EmployeeService extends cds.ApplicationService {
     this.after('READ', Employees, (results) => {
       if (!results) return;
       const rows = Array.isArray(results) ? results : [results];
-      for (const row of rows) {
-        if (row.firstName || row.lastName) {
-          row.fullName = fullNameOf(row);
-        }
-      }
+      rows.forEach(enrichEmployee);
+    });
+
+    this.after('READ', LeaveRequests, (results) => {
+      if (!results) return;
+      const rows = Array.isArray(results) ? results : [results];
+      rows.forEach(enrichLeave);
     });
 
     this.before('CREATE', Employees, (req) => {
@@ -254,7 +272,7 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         actor: req.user?.id || 'anonymous',
         note,
       });
-      return SELECT.one.from(LeaveRequests).where({ ID: id });
+      return enrichLeave(await SELECT.one.from(LeaveRequests).where({ ID: id }));
     };
 
     this.on('approve', LeaveRequests, (req) => transitionLeave(req, 'Approved', 'LEAVE_APPROVED', req.data.note));
@@ -315,7 +333,7 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         changePct,
         changedBy: req.user?.id || 'anonymous',
       });
-      return SELECT.one.from(Employees).where({ ID: id });
+      return enrichEmployee(await SELECT.one.from(Employees).where({ ID: id }));
     });
 
     this.on('transfer', Employees, async (req) => {
@@ -354,7 +372,7 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         id,
         `${oldDept?.code || 'NONE'} -> ${newDept.code}${reason ? `: ${reason}` : ''}`
       );
-      return SELECT.one.from(Employees).where({ ID: id });
+      return enrichEmployee(await SELECT.one.from(Employees).where({ ID: id }));
     });
 
     this.on('terminate', Employees, async (req) => {
@@ -389,7 +407,7 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         id,
         `Terminated ${current.employeeId} (auto-declined ${pendingLeaves.length} pending leave request(s))${reason ? `: ${reason}` : ''}`
       );
-      return SELECT.one.from(Employees).where({ ID: id });
+      return enrichEmployee(await SELECT.one.from(Employees).where({ ID: id }));
     });
 
     // Analytics & Reporting functions
