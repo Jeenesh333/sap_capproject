@@ -72,6 +72,8 @@ describe('EMS EmployeeService API', () => {
     assert.ok(html.includes('balance-emp-select'));
     assert.ok(html.includes('tab-salary-history'));
     assert.ok(html.includes('salary-history-tbody'));
+    assert.ok(html.includes("replace(/'/g, \"''\")"));
+    assert.ok(html.includes('loadSeq'));
   });
 
   it('rejects unauthenticated requests with 401', async () => {
@@ -294,6 +296,21 @@ describe('EMS EmployeeService API', () => {
     });
     assert.equal(patchStatus.status, 400);
 
+    // Explicit null for type/dates/employee must be rejected instead of falling back to existing values
+    const patchNullType = await api('PATCH', `/LeaveRequests(${created.data.ID})`, {
+      auth: AUTH.employee,
+      body: { type: null },
+    });
+    assert.equal(patchNullType.status, 400);
+
+    // Pending annual leave must reduce remainingDays in employeeLeaveBalance
+    const balanceWithPending = await api('GET', `/employeeLeaveBalance(employeeId='EMP-1003',year=2027)`, {
+      auth: AUTH.employee,
+    });
+    assert.equal(balanceWithPending.status, 200);
+    assert.equal(balanceWithPending.data.pendingDays, 3);
+    assert.equal(balanceWithPending.data.remainingDays, 17);
+
     // Extending this pending request should exclude its own 3 days from the 20-day allowance
     const extended = await api('PATCH', `/LeaveRequests(${created.data.ID})`, {
       auth: AUTH.employee,
@@ -350,6 +367,14 @@ describe('EMS EmployeeService API', () => {
       body: { reason: 'Again' },
     });
     assert.equal(repeatCancel.status, 409);
+
+    // After cancelling the 20-day pending leave, full allowance is restored
+    const balanceAfterCancel = await api('GET', `/employeeLeaveBalance(employeeId='EMP-1003',year=2027)`, {
+      auth: AUTH.employee,
+    });
+    assert.equal(balanceAfterCancel.status, 200);
+    assert.equal(balanceAfterCancel.data.pendingDays, 0);
+    assert.equal(balanceAfterCancel.data.remainingDays, 20);
 
     const rebook = await api('POST', '/LeaveRequests', {
       auth: AUTH.employee,

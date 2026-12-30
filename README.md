@@ -17,7 +17,7 @@ An open-source reference repository built with the [SAP Cloud Application Progra
 - **Full employee lifecycle**: create, validate, promote, transfer across departments, and terminate (with automatic rejection of open pending leaves).
 - **Role-based authorization (RBAC)**: separates `Employee`, `Manager`, and `HRAdmin` access with `[development]` mocked users so anyone can clone and test `401`/`403`/`200` flows immediately.
 - **Transactional audit trail & compensation history**: `AuditLogs` records actor, action, entity, and details for employee creation, promotions, transfers, terminations, and leave decisions; `SalaryHistory` stores structured role/salary diffs and `%` changes.
-- **Leave workflows & HR analytics**: overlap detection, 20-day annual leave allowance enforcement, self-service `cancel`, status-patch blocking, annual leave balances, upcoming leave forecasts, average salary, department budget utilization, and formula-injection-safe CSV export.
+- **Leave workflows & HR analytics**: overlap detection, 20-day annual leave allowance enforcement, authenticated `cancel` (ownership checks deferred until real IdP mapping replaces mocked dev auth), status-patch blocking, annual leave balances, upcoming leave forecasts, average salary, department budget utilization, and formula-injection-safe CSV export.
 - **Zero-dependency dashboard & OpenAPI**: visit `http://localhost:4004/` for an interactive HTML dashboard or open [`EMS/docs/EmployeeService.openapi3.json`](./EMS/docs/EmployeeService.openapi3.json).
 - **Zero-extra-dependency integration testing** using Node's built-in `node:test` + `fetch` against an in-memory SQLite CAP server.
 

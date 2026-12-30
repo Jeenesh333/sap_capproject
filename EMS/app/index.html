@@ -1163,19 +1163,38 @@
       $('kpi-payroll').textContent = state.summary.length ? fmtMoney(payroll) : 'Restricted';
     }
 
+    let loadSeq = 0;
+
     async function loadAll() {
+      const seq = ++loadSeq;
+      const user = state.user;
+
+      // Update role-gated UI immediately so stale privileged rows/buttons never linger on switch or error
+      $('new-employee-btn').hidden = user !== 'hr';
+      $('export-csv-btn').hidden = user === 'employee';
+      if (user !== 'hr') {
+        renderAudit([], true);
+        renderSalaryHistory([], true);
+      }
+      if (user === 'employee') {
+        state.summary = [];
+      }
+
       try {
         const [depts, emps, leaves] = await Promise.all([
           api('GET', '/Departments?$orderby=code'),
           api('GET', '/Employees?$orderby=employeeId'),
           api('GET', '/LeaveRequests?$orderby=startDate desc'),
         ]);
+        if (seq !== loadSeq) return;
+
         state.departments = depts.value || [];
         state.employees = emps.value || [];
         state.leaves = leaves.value || [];
 
-        if (state.user === 'hr' || state.user === 'manager') {
+        if (user === 'hr' || user === 'manager') {
           const summary = await api('GET', '/departmentSummary()');
+          if (seq !== loadSeq) return;
           state.summary = summary.value || [];
         } else {
           state.summary = [];
@@ -1187,21 +1206,17 @@
         renderLeaves();
         renderKpis();
 
-        if (state.user === 'hr') {
+        if (user === 'hr') {
           const [audit, history] = await Promise.all([
             api('GET', '/AuditLogs?$orderby=createdAt desc'),
             api('GET', '/SalaryHistory?$orderby=effectiveAt desc'),
           ]);
+          if (seq !== loadSeq) return;
           renderAudit(audit.value || [], false);
           renderSalaryHistory(history.value || [], false);
-        } else {
-          renderAudit([], true);
-          renderSalaryHistory([], true);
         }
-
-        $('new-employee-btn').hidden = state.user !== 'hr';
-        $('export-csv-btn').hidden = state.user === 'employee';
       } catch (err) {
+        if (seq !== loadSeq) return;
         showStatus(`Failed to load data: ${err.message}`, 'error');
       }
     }
@@ -1301,7 +1316,8 @@
       const year = Number($('balance-year-input').value);
       if (!empId) return;
       try {
-        const b = await api('GET', `/employeeLeaveBalance(employeeId='${encodeURIComponent(empId)}',year=${year})`);
+        const safeEmpId = encodeURIComponent(empId.replace(/'/g, "''"));
+        const b = await api('GET', `/employeeLeaveBalance(employeeId='${safeEmpId}',year=${year})`);
         $('balance-result').textContent =
           `${b.fullName} (${b.year}): ${b.remainingDays}/${b.annualAllowance} days remaining (${b.usedApprovedDays} approved, ${b.pendingDays} pending)`;
       } catch (err) {
@@ -1337,6 +1353,7 @@
     $('role-select').addEventListener('change', async (e) => {
       state.user = e.target.value;
       showStatus('');
+      $('balance-result').textContent = '';
       await loadAll();
     });
 

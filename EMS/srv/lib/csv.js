@@ -1,11 +1,11 @@
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+const FORMULA_PREFIX_RE = /^[\s\r\n]*[=+\-@]|^[\t\r\n]/;
 const NEEDS_QUOTE_RE = /[",\r\n]/;
 
 function csvCell(value) {
   if (value === null || value === undefined) return '';
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
 
-  let str = String(value);
+  const str = String(value);
   if (FORMULA_PREFIX_RE.test(str)) {
     return `"'${str.replace(/"/g, '""')}"`;
   }

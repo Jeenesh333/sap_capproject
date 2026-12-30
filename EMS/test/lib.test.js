@@ -63,8 +63,8 @@ describe('EMS srv/lib/csv', () => {
     assert.equal(csvCell(undefined), '');
   });
 
-  it('neutralizes spreadsheet formula injection prefixes', () => {
-    for (const value of ['=1+1', '+SUM(A1)', '-10+20', '@cmd', '\t=1', '\r=1']) {
+  it('neutralizes spreadsheet formula injection prefixes including leading whitespace and newlines', () => {
+    for (const value of ['=1+1', '+SUM(A1)', '-10+20', '@cmd', '\t=1', '\r=1', '\n=CMD()', '  =1+1', ' +foo']) {
       const escaped = csvCell(value);
       assert.equal(escaped.startsWith('"\''), true, `expected leading single quote for ${JSON.stringify(value)}`);
       assert.equal(escaped.endsWith('"'), true);

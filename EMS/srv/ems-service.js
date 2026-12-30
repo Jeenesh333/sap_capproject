@@ -149,12 +149,14 @@ module.exports = class EmployeeService extends cds.ApplicationService {
     });
 
     const validateLeaveRequest = async (req, existing) => {
-      const employeeId = req.data.employee_ID ?? existing?.employee_ID;
-      const leaveType = req.data.type ?? existing?.type ?? 'Annual';
-      const startStr = req.data.startDate ?? existing?.startDate;
-      const endStr = req.data.endDate ?? existing?.endDate;
+      const has = (key) => Object.prototype.hasOwnProperty.call(req.data, key);
+      const employeeId = has('employee_ID') ? req.data.employee_ID : existing?.employee_ID;
+      const leaveType = has('type') ? req.data.type : (existing?.type ?? 'Annual');
+      const startStr = has('startDate') ? req.data.startDate : existing?.startDate;
+      const endStr = has('endDate') ? req.data.endDate : existing?.endDate;
 
       if (!employeeId) return req.error(400, 'Employee is required.');
+      if (!leaveType) return req.error(400, 'Leave type is required.');
       const employee = await SELECT.one.from(DbEmployees).columns('ID', 'status').where({ ID: employeeId });
       if (!employee) return req.error(400, `Employee ${employeeId} does not exist.`);
       if (employee.status === 'Terminated') {
@@ -229,7 +231,12 @@ module.exports = class EmployeeService extends cds.ApplicationService {
       }
 
       const note = noteText?.trim() || null;
-      await UPDATE(DbLeaveRequests).set({ status: nextStatus, reviewerNote: note }).where({ ID: id });
+      const affected = await UPDATE(DbLeaveRequests)
+        .set({ status: nextStatus, reviewerNote: note })
+        .where({ ID: id, status: 'Pending' });
+      if (!affected) {
+        return req.error(409, 'Leave request status changed concurrently; please retry.');
+      }
       await recordAudit(
         req,
         auditAction,
@@ -267,7 +274,12 @@ module.exports = class EmployeeService extends cds.ApplicationService {
       const roundedSalary = round2(newSalary);
       const changePct = oldSalary > 0 ? round2(((roundedSalary - oldSalary) / oldSalary) * 100) : 0;
 
-      await UPDATE(DbEmployees).set({ role: newRole, salary: roundedSalary }).where({ ID: id });
+      const affected = await UPDATE(DbEmployees)
+        .set({ role: newRole, salary: roundedSalary })
+        .where({ ID: id, status: { '!=': 'Terminated' }, salary: oldSalary, role: current.role });
+      if (!affected) {
+        return req.error(409, 'Employee state changed concurrently; please retry.');
+      }
       await INSERT.into(DbSalaryHistory).entries({
         employee_ID: id,
         previousRole: current.role,
@@ -310,7 +322,12 @@ module.exports = class EmployeeService extends cds.ApplicationService {
       if (!newDept) return req.error(400, `Department ${newDepartmentId} does not exist.`);
 
       const reason = req.data.reason?.trim() || null;
-      await UPDATE(DbEmployees).set({ department_ID: newDept.ID }).where({ ID: id });
+      const affected = await UPDATE(DbEmployees)
+        .set({ department_ID: newDept.ID })
+        .where({ ID: id, status: { '!=': 'Terminated' }, department_ID: current.department_ID });
+      if (!affected) {
+        return req.error(409, 'Employee state changed concurrently; please retry.');
+      }
       await recordAudit(
         req,
         'EMPLOYEE_TRANSFERRED',
@@ -334,7 +351,12 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         .columns('ID')
         .where({ employee_ID: id, status: 'Pending' });
 
-      await UPDATE(DbEmployees).set({ status: 'Terminated' }).where({ ID: id });
+      const affected = await UPDATE(DbEmployees)
+        .set({ status: 'Terminated' })
+        .where({ ID: id, status: { '!=': 'Terminated' } });
+      if (!affected) {
+        return req.error(409, 'Employee is already terminated.');
+      }
       if (pendingLeaves.length > 0) {
         await UPDATE(DbLeaveRequests)
           .set({ status: 'Rejected', reviewerNote: 'Auto-declined due to employee termination' })
@@ -415,7 +437,7 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         annualAllowance: ANNUAL_LEAVE_ALLOWANCE,
         usedApprovedDays,
         pendingDays,
-        remainingDays: Math.max(0, ANNUAL_LEAVE_ALLOWANCE - usedApprovedDays),
+        remainingDays: Math.max(0, ANNUAL_LEAVE_ALLOWANCE - usedApprovedDays - pendingDays),
       };
     });
 
