@@ -121,7 +121,7 @@ annotate EmployeeService.LeaveRequests with {
     title  : 'Employee',
     Common : {
       Text            : employee.lastName,
-      TextArrangement : #TextFirst,
+      TextArrangement : #TextOnly,
       ValueList       : {
         Label          : 'Employees',
         CollectionPath : 'Employees',

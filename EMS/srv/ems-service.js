@@ -12,19 +12,9 @@ const {
 const { toCsv } = require('./lib/csv');
 const { findLeaveConflicts } = require('./lib/conflicts');
 
-const EMPLOYEE_CRITICALITY = { Active: 3, OnLeave: 2, Terminated: 1 };
-const LEAVE_CRITICALITY = { Approved: 3, Pending: 2, Rejected: 1, Cancelled: 0 };
-
 function enrichEmployee(row) {
   if (!row) return row;
   if (row.firstName || row.lastName) row.fullName = fullNameOf(row);
-  if (row.status) row.statusCriticality = EMPLOYEE_CRITICALITY[row.status] ?? 0;
-  return row;
-}
-
-function enrichLeave(row) {
-  if (!row) return row;
-  if (row.status) row.statusCriticality = LEAVE_CRITICALITY[row.status] ?? 0;
   return row;
 }
 
@@ -76,17 +66,24 @@ module.exports = class EmployeeService extends cds.ApplicationService {
       }
     });
 
+    // Inject base name columns when virtual fullName is explicitly requested via $select
+    this.before('READ', Employees, (req) => {
+      const cols = req.query?.SELECT?.columns;
+      if (!Array.isArray(cols)) return;
+      const hasStar = cols.some((c) => c === '*');
+      if (hasStar) return;
+      const names = new Set(cols.map((c) => (typeof c === 'string' ? c : c?.ref?.[0])).filter(Boolean));
+      if (names.has('fullName')) {
+        if (!names.has('firstName')) cols.push({ ref: ['firstName'] });
+        if (!names.has('lastName')) cols.push({ ref: ['lastName'] });
+      }
+    });
+
     // Employees virtual fields, validation, and lifecycle handlers
     this.after('READ', Employees, (results) => {
       if (!results) return;
       const rows = Array.isArray(results) ? results : [results];
       rows.forEach(enrichEmployee);
-    });
-
-    this.after('READ', LeaveRequests, (results) => {
-      if (!results) return;
-      const rows = Array.isArray(results) ? results : [results];
-      rows.forEach(enrichLeave);
     });
 
     this.before('CREATE', Employees, (req) => {
@@ -264,15 +261,16 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         `Status set to ${nextStatus}${note ? `: ${note}` : ''}`
       );
       const emp = await SELECT.one.from(DbEmployees).columns('employeeId').where({ ID: current.employee_ID });
-      await this.emit('LeaveStatusChanged', {
+      const eventPayload = {
         leaveId: id,
         employeeId: emp?.employeeId || null,
         previousStatus: current.status,
         newStatus: nextStatus,
         actor: req.user?.id || 'anonymous',
         note,
-      });
-      return enrichLeave(await SELECT.one.from(LeaveRequests).where({ ID: id }));
+      };
+      req.on('succeeded', () => this.emit('LeaveStatusChanged', eventPayload));
+      return SELECT.one.from(LeaveRequests).where({ ID: id });
     };
 
     this.on('approve', LeaveRequests, (req) => transitionLeave(req, 'Approved', 'LEAVE_APPROVED', req.data.note));
@@ -324,7 +322,7 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         id,
         `${current.role} (${oldSalary}) -> ${newRole} (${roundedSalary})`
       );
-      await this.emit('EmployeePromoted', {
+      const promotedPayload = {
         employeeId: current.employeeId,
         previousRole: current.role,
         newRole,
@@ -332,7 +330,8 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         newSalary: roundedSalary,
         changePct,
         changedBy: req.user?.id || 'anonymous',
-      });
+      };
+      req.on('succeeded', () => this.emit('EmployeePromoted', promotedPayload));
       return enrichEmployee(await SELECT.one.from(Employees).where({ ID: id }));
     });
 
@@ -398,6 +397,20 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         await UPDATE(DbLeaveRequests)
           .set({ status: 'Rejected', reviewerNote: 'Auto-declined due to employee termination' })
           .where({ employee_ID: id, status: 'Pending' });
+        const actor = req.user?.id || 'anonymous';
+        const autoEvents = pendingLeaves.map((leave) => ({
+          leaveId: leave.ID,
+          employeeId: current.employeeId,
+          previousStatus: 'Pending',
+          newStatus: 'Rejected',
+          actor,
+          note: 'Auto-declined due to employee termination',
+        }));
+        req.on('succeeded', async () => {
+          for (const payload of autoEvents) {
+            await this.emit('LeaveStatusChanged', payload);
+          }
+        });
       }
 
       await recordAudit(

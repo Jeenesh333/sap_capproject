@@ -16,12 +16,13 @@ cds.on('bootstrap', (app) => {
   });
 
   // DB readiness probe for Cloud Foundry HTTP health checks (complements CAP's built-in /health)
-  app.get('/health/ready', async (_req, res) => {
+  app.get('/health/ready', async (req, res) => {
     try {
       const db = cds.db || (await cds.connect.to('db'));
-      await db.run('SELECT 1 AS ok');
+      await db.run(SELECT.one.from('ems.Departments').columns('ID'));
       res.status(200).json({ status: 'UP', db: 'UP', service: 'ems' });
-    } catch {
+    } catch (err) {
+      cds.log('health').warn('Readiness probe failed', { correlationId: req.correlationId, error: err?.message });
       res.status(503).json({ status: 'DOWN', db: 'DOWN', service: 'ems' });
     }
   });

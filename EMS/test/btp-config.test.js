@@ -2,29 +2,40 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const cds = require('@sap/cds');
 
 const ROOT = path.resolve(__dirname, '..');
 const BUILTIN_ROLES = new Set(['authenticated-user', 'any', 'system-user', 'internal-user']);
 
-function extractCdsRoles(cdsSource) {
+async function extractCdsRolesFromCsn() {
+  const csn = await cds.load(path.join(ROOT, 'srv', 'ems-service.cds'));
   const roles = new Set();
-  for (const match of cdsSource.matchAll(/@requires:\s*(?:'([^']+)'|\[([^\]]+)\])/g)) {
-    const raw = match[1] ? `'${match[1]}'` : match[2];
-    for (const r of raw.matchAll(/'([^']+)'/g)) {
-      if (!BUILTIN_ROLES.has(r[1])) roles.add(r[1]);
+  const addRole = (r) => {
+    if (typeof r === 'string' && !BUILTIN_ROLES.has(r)) roles.add(r);
+  };
+  const visit = (obj) => {
+    if (!obj || typeof obj !== 'object') return;
+    if (obj['@requires']) {
+      const req = obj['@requires'];
+      if (Array.isArray(req)) req.forEach(addRole);
+      else addRole(req);
     }
-  }
-  for (const match of cdsSource.matchAll(/\bto:\s*(?:'([^']+)'|\[([^\]]+)\])/g)) {
-    const raw = match[1] ? `'${match[1]}'` : match[2];
-    for (const r of raw.matchAll(/'([^']+)'/g)) {
-      if (!BUILTIN_ROLES.has(r[1])) roles.add(r[1]);
+    if (Array.isArray(obj['@restrict'])) {
+      for (const rule of obj['@restrict']) {
+        if (Array.isArray(rule.to)) rule.to.forEach(addRole);
+        else addRole(rule.to);
+      }
     }
-  }
+    if (obj.actions && typeof obj.actions === 'object') {
+      Object.values(obj.actions).forEach(visit);
+    }
+  };
+  Object.values(csn.definitions || {}).forEach(visit);
   return roles;
 }
 
 describe('EMS BTP deployment configuration', () => {
-  it('xs-security.json defines consistent scopes, role-templates, and role-collections matching ems-service.cds', () => {
+  it('xs-security.json defines consistent scopes, role-templates, and role-collections matching compiled CSN', async () => {
     const raw = fs.readFileSync(path.join(ROOT, 'xs-security.json'), 'utf8');
     const xs = JSON.parse(raw);
     assert.equal(xs.xsappname, 'ems');
@@ -33,9 +44,10 @@ describe('EMS BTP deployment configuration', () => {
     const scopeNames = new Set((xs.scopes || []).map((s) => s.name));
     const templates = xs['role-templates'] || [];
     const templateByName = new Map(templates.map((t) => [t.name, t]));
-    const cdsSource = fs.readFileSync(path.join(ROOT, 'srv', 'ems-service.cds'), 'utf8');
+    const cdsRoles = await extractCdsRolesFromCsn();
+    assert.ok(cdsRoles.size > 0, 'expected at least one custom CDS role');
 
-    for (const role of extractCdsRoles(cdsSource)) {
+    for (const role of cdsRoles) {
       assert.ok(scopeNames.has(`$XSAPPNAME.${role}`), `missing scope $XSAPPNAME.${role}`);
       const tpl = templateByName.get(role);
       assert.ok(tpl, `missing role-template ${role}`);
@@ -44,13 +56,15 @@ describe('EMS BTP deployment configuration', () => {
 
     for (const tpl of templates) {
       for (const ref of tpl['scope-references'] || []) {
+        assert.ok(ref.startsWith('$XSAPPNAME.'), `scope ref ${ref} must start with $XSAPPNAME.`);
         assert.ok(scopeNames.has(ref), `template ${tpl.name} references unknown scope ${ref}`);
       }
     }
 
     for (const col of xs['role-collections'] || []) {
       for (const ref of col['role-template-references'] || []) {
-        const name = ref.replace('$XSAPPNAME.', '');
+        assert.ok(ref.startsWith('$XSAPPNAME.'), `template ref ${ref} must start with $XSAPPNAME.`);
+        const name = ref.slice('$XSAPPNAME.'.length);
         assert.ok(templateByName.has(name), `collection ${col.name} references unknown template ${ref}`);
       }
     }

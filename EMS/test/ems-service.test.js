@@ -104,6 +104,32 @@ describe('EMS EmployeeService API', () => {
     assert.equal(pending.statusCriticality, 2);
     assert.equal(approved.statusCriticality, 3);
     assert.equal(rejected.statusCriticality, 1);
+
+    // Verify native CDS case expression works across $select, $expand, $filter, and $orderby
+    const selected = await api('GET', '/Employees?$select=ID,statusCriticality&$orderby=statusCriticality asc', {
+      auth: AUTH.employee,
+    });
+    assert.equal(selected.status, 200);
+    assert.equal(selected.data.value[0].statusCriticality, 2); // OnLeave sorted first
+    assert.equal(selected.data.value[4].statusCriticality, 3);
+
+    const filtered = await api('GET', '/Employees?$filter=statusCriticality%20eq%202', { auth: AUTH.employee });
+    assert.equal(filtered.status, 200);
+    assert.equal(filtered.data.value.length, 1);
+    assert.equal(filtered.data.value[0].employeeId, 'EMP-1005');
+
+    const expanded = await api('GET', '/Employees?$expand=leaveRequests&$filter=employeeId%20eq%20%27EMP-1002%27', {
+      auth: AUTH.employee,
+    });
+    assert.equal(expanded.status, 200);
+    assert.equal(expanded.data.value[0].leaveRequests[0].statusCriticality, 2);
+
+    const singleEmp = await api('GET', `/Employees(${MAYA_ID})?$select=ID,fullName,statusCriticality`, {
+      auth: AUTH.employee,
+    });
+    assert.equal(singleEmp.status, 200);
+    assert.equal(singleEmp.data.fullName, 'Maya Patel');
+    assert.equal(singleEmp.data.statusCriticality, 3);
   });
 
   it('enforces role-based authorization on privileged operations', async () => {
@@ -381,6 +407,7 @@ describe('EMS EmployeeService API', () => {
     });
     assert.equal(cancelled.status, 200);
     assert.equal(cancelled.data.status, 'Cancelled');
+    assert.equal(cancelled.data.statusCriticality, 0);
     assert.equal(cancelled.data.reviewerNote, 'Plans changed');
 
     const repeatCancel = await api('POST', `/LeaveRequests(${created.data.ID})/EmployeeService.cancel`, {
@@ -436,6 +463,26 @@ describe('EMS EmployeeService API', () => {
       body: { reason: 'Too late to cancel' },
     });
     assert.equal(cancelApproved.status, 409);
+
+    // Decline happy-path emits LeaveStatusChanged with Rejected
+    const toDecline = await api('POST', '/LeaveRequests', {
+      auth: AUTH.employee,
+      body: {
+        employee_ID: LIAM_ID,
+        type: 'Unpaid',
+        startDate: '2027-04-01',
+        endDate: '2027-04-01',
+        reason: 'Decline test',
+      },
+    });
+    assert.equal(toDecline.status, 201);
+    const declined = await api('POST', `/LeaveRequests(${toDecline.data.ID})/EmployeeService.decline`, {
+      auth: AUTH.manager,
+      body: { note: 'Coverage conflict' },
+    });
+    assert.equal(declined.status, 200);
+    assert.equal(declined.data.status, 'Rejected');
+    assert.equal(declined.data.statusCriticality, 1);
   });
 
   it('returns employeeLeaveBalance and upcomingLeaves analytics', async () => {
@@ -508,11 +555,13 @@ describe('EMS EmployeeService API', () => {
   });
 
   it('promotes an employee as HRAdmin and rejects pay cuts', async () => {
+    const eventsBefore = emittedEvents.length;
     const payCut = await api('POST', `/Employees(${MAYA_ID})/EmployeeService.promote`, {
       auth: AUTH.hr,
       body: { newRole: 'Staff Engineer', newSalary: 90000 },
     });
     assert.equal(payCut.status, 400);
+    assert.equal(emittedEvents.length, eventsBefore, 'failed promote must not emit events');
 
     const promoted = await api('POST', `/Employees(${MAYA_ID})/EmployeeService.promote`, {
       auth: AUTH.hr,
@@ -620,6 +669,11 @@ describe('EMS EmployeeService API', () => {
     });
     assert.notEqual(bad.headers.get('x-correlation-id'), 'bad id with spaces!!!');
     assert.match(bad.headers.get('x-correlation-id') || '', /^[0-9a-f-]{36}$/i);
+
+    const tooLong = await fetch(`${rootUrl}/health/ready`, {
+      headers: { 'X-Correlation-ID': 'a'.repeat(80) },
+    });
+    assert.match(tooLong.headers.get('x-correlation-id') || '', /^[0-9a-f-]{36}$/i);
   });
 
   it('records all audit log entries and SalaryHistory visible to HRAdmin', async () => {
@@ -664,6 +718,19 @@ describe('EMS EmployeeService API', () => {
     );
     assert.ok(cancelledEvt, 'expected LeaveStatusChanged Cancelled event');
     assert.equal(cancelledEvt.data.actor, 'employee');
+
+    const declinedEvt = emittedEvents.find(
+      (e) => e.event === 'LeaveStatusChanged' && e.data.newStatus === 'Rejected' && e.data.note === 'Coverage conflict'
+    );
+    assert.ok(declinedEvt, 'expected LeaveStatusChanged Rejected event from decline');
+
+    const autoDeclinedEvt = emittedEvents.find(
+      (e) =>
+        e.event === 'LeaveStatusChanged' &&
+        e.data.newStatus === 'Rejected' &&
+        e.data.note === 'Auto-declined due to employee termination'
+    );
+    assert.ok(autoDeclinedEvt, 'expected LeaveStatusChanged Rejected event from terminate auto-decline');
   });
 
   it('exports employees as formula-safe CSV for Manager and HRAdmin', async () => {

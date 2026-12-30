@@ -10,8 +10,10 @@
  */
 const readline = require('node:readline');
 
+const { version: PKG_VERSION } = require('../package.json');
+
 const PROTOCOL_VERSION = '2024-11-05';
-const SERVER_INFO = { name: 'ems-cap-mcp', version: '1.4.0' };
+const SERVER_INFO = { name: 'ems-cap-mcp', version: PKG_VERSION };
 
 const TOOLS = [
   {
