@@ -1,0 +1,66 @@
+{
+  "xsappname": "ems",
+  "tenant-mode": "dedicated",
+  "description": "Security descriptor for the EMS SAP CAP application (BTP Cloud Foundry template).",
+  "scopes": [
+    {
+      "name": "$XSAPPNAME.Employee",
+      "description": "Read directory, submit/cancel leave requests, and check leave balances."
+    },
+    {
+      "name": "$XSAPPNAME.Manager",
+      "description": "Approve/decline leaves and view department summaries, upcoming leaves, conflicts, and CSV export."
+    },
+    {
+      "name": "$XSAPPNAME.HRAdmin",
+      "description": "Full lifecycle management for departments/employees plus read access to AuditLogs and SalaryHistory."
+    }
+  ],
+  "role-templates": [
+    {
+      "name": "Employee",
+      "description": "Standard employee access",
+      "scope-references": [
+        "$XSAPPNAME.Employee"
+      ]
+    },
+    {
+      "name": "Manager",
+      "description": "People manager access",
+      "scope-references": [
+        "$XSAPPNAME.Manager"
+      ]
+    },
+    {
+      "name": "HRAdmin",
+      "description": "HR administrator access",
+      "scope-references": [
+        "$XSAPPNAME.HRAdmin"
+      ]
+    }
+  ],
+  "role-collections": [
+    {
+      "name": "EMS_Employee",
+      "description": "EMS Employee",
+      "role-template-references": [
+        "$XSAPPNAME.Employee"
+      ]
+    },
+    {
+      "name": "EMS_Manager",
+      "description": "EMS Manager",
+      "role-template-references": [
+        "$XSAPPNAME.Manager"
+      ]
+    },
+    {
+      "name": "EMS_HRAdmin",
+      "description": "EMS HR Administrator",
+      "role-template-references": [
+        "$XSAPPNAME.HRAdmin",
+        "$XSAPPNAME.Manager"
+      ]
+    }
+  ]
+}
