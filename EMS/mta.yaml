@@ -1,3 +1,9 @@
+# NOTE: Deployment template only (not tested on a live SAP BTP subaccount).
+# Before running `mbt build` / `cf deploy`:
+#   1. Install production adapters: `npm add @cap-js/hana @sap/xssec`
+#   2. Move or remove synthetic CSV seed files in `db/data/` before targeting production HANA.
+#   3. Role collection names in `xs-security.json` (`EMS_Employee`, `EMS_Manager`, `EMS_HRAdmin`)
+#      are subaccount-global; suffix them per space if deploying to multiple spaces in one subaccount.
 _schema-version: "3.2"
 ID: ems
 version: 1.4.0
@@ -10,7 +16,7 @@ build-parameters:
   before-all:
     - builder: custom
       commands:
-        - npm ci
+        - npm ci --include=dev
         - npx cds build --production
 
 modules:

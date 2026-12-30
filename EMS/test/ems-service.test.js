@@ -434,39 +434,59 @@ describe('EMS EmployeeService API', () => {
     });
     assert.equal(badYear.status, 400);
 
-    const upcoming = await api('GET', '/upcomingLeaves(daysAhead=30)', { auth: AUTH.manager });
-    assert.equal(upcoming.status, 200);
-    assert.ok(upcoming.data.value.some((item) => item.employeeId === 'EMP-1002'));
-
     const badDays = await api('GET', '/leaveConflictsSummary(daysAhead=0)', { auth: AUTH.manager });
     assert.equal(badDays.status, 400);
 
-    // Book a leave for Aarav overlapping Maya's approved 2026-12-28..30 leave (Wait: today is 2026-12-31, so test a future window!)
+    // Use relative future UTC dates so analytics tests never expire as the calendar advances
     const aaravId = '22222222-2222-4222-8222-222222222201';
     const d1 = new Date();
     const startDate = new Date(Date.UTC(d1.getUTCFullYear(), d1.getUTCMonth(), d1.getUTCDate() + 5)).toISOString().slice(0, 10);
     const endDate = new Date(Date.UTC(d1.getUTCFullYear(), d1.getUTCMonth(), d1.getUTCDate() + 6)).toISOString().slice(0, 10);
-    const c1 = await api('POST', '/LeaveRequests', {
-      auth: AUTH.employee,
-      body: { employee_ID: aaravId, type: 'Sick', startDate, endDate, reason: 'Conflict test 1' },
-    });
-    const c2 = await api('POST', '/LeaveRequests', {
-      auth: AUTH.employee,
-      body: { employee_ID: MAYA_ID, type: 'Sick', startDate, endDate, reason: 'Conflict test 2' },
-    });
-    assert.equal(c1.status, 201);
-    assert.equal(c2.status, 201);
+    let c1;
+    let c2;
+    try {
+      c1 = await api('POST', '/LeaveRequests', {
+        auth: AUTH.employee,
+        body: { employee_ID: aaravId, type: 'Sick', startDate, endDate, reason: 'Conflict test 1' },
+      });
+      c2 = await api('POST', '/LeaveRequests', {
+        auth: AUTH.employee,
+        body: { employee_ID: MAYA_ID, type: 'Sick', startDate, endDate, reason: 'Conflict test 2' },
+      });
+      assert.equal(c1.status, 201);
+      assert.equal(c2.status, 201);
 
-    const conflicts = await api('GET', '/leaveConflictsSummary(daysAhead=14)', { auth: AUTH.manager });
-    assert.equal(conflicts.status, 200);
-    const hit = conflicts.data.value.find((c) => c.departmentCode === 'ENG' && c.startDate === startDate);
-    assert.ok(hit);
-    assert.equal(hit.employeeCount, 2);
-    assert.equal(hit.severity, 'High');
-    assert.equal(hit.overlapDays, 2);
-    // Clean up synthetic test leaves so later tests keep expected counts
-    await api('POST', `/LeaveRequests(${c1.data.ID})/EmployeeService.cancel`, { auth: AUTH.employee, body: { reason: 'cleanup' } });
-    await api('POST', `/LeaveRequests(${c2.data.ID})/EmployeeService.cancel`, { auth: AUTH.employee, body: { reason: 'cleanup' } });
+      const approvedFuture = await api('POST', `/LeaveRequests(${c2.data.ID})/EmployeeService.approve`, {
+        auth: AUTH.manager,
+        body: { note: 'Upcoming test' },
+      });
+      assert.equal(approvedFuture.status, 200);
+
+      const upcoming = await api('GET', '/upcomingLeaves(daysAhead=30)', { auth: AUTH.manager });
+      assert.equal(upcoming.status, 200);
+      assert.ok(upcoming.data.value.some((item) => item.employeeId === 'EMP-1002' && item.startDate === startDate));
+
+      const conflicts = await api('GET', '/leaveConflictsSummary(daysAhead=14)', { auth: AUTH.manager });
+      assert.equal(conflicts.status, 200);
+      const hit = conflicts.data.value.find((c) => c.departmentCode === 'ENG' && c.startDate === startDate);
+      assert.ok(hit);
+      assert.equal(hit.employeeCount, 2);
+      assert.equal(hit.severity, 'High');
+      assert.equal(hit.overlapDays, 2);
+
+      const conflictsHr = await api('GET', '/leaveConflictsSummary(daysAhead=14)', { auth: AUTH.hr });
+      assert.equal(conflictsHr.status, 200);
+    } finally {
+      if (c1?.data?.ID) {
+        await api('POST', `/LeaveRequests(${c1.data.ID})/EmployeeService.cancel`, {
+          auth: AUTH.employee,
+          body: { reason: 'cleanup' },
+        });
+      }
+      if (c2?.data?.ID) {
+        await api('DELETE', `/LeaveRequests(${c2.data.ID})`, { auth: AUTH.hr });
+      }
+    }
   });
 
   it('promotes an employee as HRAdmin and rejects pay cuts', async () => {

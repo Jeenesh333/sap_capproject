@@ -42,7 +42,7 @@ EMS/
 - **Interactive web dashboard** (`app/index.html`) served at `http://localhost:4004/` with dev-user switching, KPI summary cards, employee search/department/status filtering, CSV export, leave balance lookup, `Salary History` tab, responsive tables, light-dismiss modal dialogs, and light/dark theme support.
 - **Role-based access control (RBAC)** using CAP `@requires` / `@restrict`:
   - Any authenticated user can read `Departments`, `Employees`, and `LeaveRequests`, call `employeeLeaveBalance`, submit/update pending leave requests, and `cancel` pending leaves.
-  - `Manager` (or `HRAdmin`) can call `approve` / `decline` on `LeaveRequests`, read `departmentSummary()`, call `upcomingLeaves`, and export employee CSV (`exportEmployeesCsv()`).
+  - `Manager` (or `HRAdmin`) can call `approve` / `decline` on `LeaveRequests`, read `departmentSummary()`, call `upcomingLeaves` and `leaveConflictsSummary`, and export employee CSV (`exportEmployeesCsv()`).
   - `HRAdmin` can create/update/delete `Departments` and `Employees`, call `promote`, `transfer`, and `terminate`, delete `LeaveRequests`, and read `AuditLogs` and `SalaryHistory`.
 - **Employee lifecycle actions**:
   - `promote(newRole, newSalary)` — rejects terminated employees and pay cuts.
@@ -57,7 +57,7 @@ EMS/
   - `leaveConflictsSummary(daysAhead)` — contiguous overlapping `Pending`/`Approved` absence windows across 2+ non-terminated employees in the same department, flagged `High` or `Medium` severity.
   - `exportEmployeesCsv()` — RFC 4180 CSV export with spreadsheet formula-injection neutralization (`=`, `+`, `-`, `@`, `\t`, `\r`).
 - **MCP server & Joule Studio integration**: run `npm run mcp` ([`mcp/README.md`](./mcp/README.md)) to expose live `get_leave_conflicts`, `get_department_summary`, and `get_leave_balance` tools to Claude Desktop / Claude Code over stdio, or import the OpenAPI spec into SAP Joule Studio Actions.
-- **BTP Cloud Foundry template**: [`xs-security.json`](./xs-security.json) and [`mta.yaml`](./mta.yaml) map `Employee`, `Manager`, and `HRAdmin` scopes/role-templates/role-collections to an XSUAA + HANA HDI container layout (*template only—not tested against a live BTP subaccount*).
+- **BTP Cloud Foundry template**: [`xs-security.json`](./xs-security.json) and [`mta.yaml`](./mta.yaml) map `Employee`, `Manager`, and `HRAdmin` scopes/role-templates/role-collections to an XSUAA + HANA HDI container layout. *Template only—not tested against a live BTP subaccount.* Before deploying to BTP: install `@cap-js/hana` and `@sap/xssec`, remove or move synthetic seed CSVs out of `db/data/`, and suffix the subaccount-global role-collection names (`EMS_Employee`, `EMS_Manager`, `EMS_HRAdmin`) if deploying to more than one space in the same subaccount.
 - **Transactional audit trail & compensation history**: `AuditLogs` records `EMPLOYEE_CREATED`, `EMPLOYEE_PROMOTED`, `EMPLOYEE_TRANSFERRED`, `EMPLOYEE_TERMINATED`, `LEAVE_APPROVED`, `LEAVE_DECLINED`, and `LEAVE_CANCELLED`; `SalaryHistory` stores structured role/salary diffs and `%` changes from every `promote` action.
 - **OpenAPI 3.0.2 export**: regenerate [`docs/EmployeeService.openapi3.json`](./docs/EmployeeService.openapi3.json) with `npm run openapi`.
 

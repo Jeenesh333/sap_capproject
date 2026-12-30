@@ -14,12 +14,14 @@ function startMcpClient(env) {
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   const pending = new Map();
+  const rawLines = [];
   let nextId = 1;
 
   const rl = readline.createInterface({ input: child.stdout });
   rl.on('line', (line) => {
+    rawLines.push(line);
     const msg = JSON.parse(line);
-    if (msg.id !== undefined && pending.has(msg.id)) {
+    if (msg.id !== undefined && msg.id !== null && pending.has(msg.id)) {
       pending.get(msg.id)(msg);
       pending.delete(msg.id);
     }
@@ -27,6 +29,7 @@ function startMcpClient(env) {
 
   return {
     child,
+    rawLines,
     send(method, params) {
       const id = nextId++;
       return new Promise((resolve, reject) => {
@@ -41,6 +44,9 @@ function startMcpClient(env) {
         child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
       });
     },
+    sendRaw(rawLine) {
+      child.stdin.write(rawLine + '\n');
+    },
     notify(method, params) {
       child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method, params }) + '\n');
     },
@@ -52,6 +58,18 @@ function startMcpClient(env) {
       });
     },
   };
+}
+
+function waitForLineCount(client, count) {
+  return new Promise((resolve, reject) => {
+    const start = Date.now();
+    const check = () => {
+      if (client.rawLines.length >= count) return resolve();
+      if (Date.now() - start > 3000) return reject(new Error(`Timed out waiting for ${count} stdout lines (got ${client.rawLines.length})`));
+      setTimeout(check, 20);
+    };
+    check();
+  });
 }
 
 describe('EMS stdio MCP server', () => {
@@ -80,15 +98,22 @@ describe('EMS stdio MCP server', () => {
     if (cds.db?.disconnect) await cds.db.disconnect();
   });
 
-  it('responds to initialize, ignores notifications/initialized, and answers ping', async () => {
-    const init = await mcp.send('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'test', version: '1.0' } });
+  it('responds to initialize, emits nothing for notifications/initialized, and answers ping', async () => {
+    const init = await mcp.send('initialize', {
+      protocolVersion: '2024-11-05',
+      capabilities: {},
+      clientInfo: { name: 'test', version: '1.0' },
+    });
     assert.equal(init.result.protocolVersion, '2024-11-05');
     assert.equal(init.result.serverInfo.name, 'ems-cap-mcp');
     assert.ok(init.result.capabilities.tools);
 
+    const beforeNotify = mcp.rawLines.length;
     mcp.notify('notifications/initialized');
     const ping = await mcp.send('ping');
     assert.deepEqual(ping.result, {});
+    // Exactly one new stdout line (the ping response; zero from notification)
+    assert.equal(mcp.rawLines.length, beforeNotify + 1);
   });
 
   it('lists the three read-only EMS MCP tools', async () => {
@@ -127,10 +152,34 @@ describe('EMS stdio MCP server', () => {
     assert.equal(conflictsRes.result.isError, undefined);
     assert.ok(Array.isArray(JSON.parse(conflictsRes.result.content[0].text)));
 
+    const badDays = await mcp.send('tools/call', { name: 'get_leave_conflicts', arguments: { daysAhead: 0 } });
+    assert.equal(badDays.error.code, -32602);
+
+    const extraKey = await mcp.send('tools/call', { name: 'get_department_summary', arguments: { extra: true } });
+    assert.equal(extraKey.error.code, -32602);
+
+    const nonObjectArgs = await mcp.send('tools/call', { name: 'get_department_summary', arguments: 'bad' });
+    assert.equal(nonObjectArgs.error.code, -32602);
+
     const unknownTool = await mcp.send('tools/call', { name: 'does_not_exist', arguments: {} });
     assert.equal(unknownTool.error.code, -32602);
 
     const unknownMethod = await mcp.send('unknown/method');
     assert.equal(unknownMethod.error.code, -32601);
+  });
+
+  it('rejects malformed JSON (-32700) and invalid JSON-RPC envelopes (-32600)', async () => {
+    const startCount = mcp.rawLines.length;
+    mcp.sendRaw('{bad json');
+    mcp.sendRaw('[]');
+    mcp.sendRaw(JSON.stringify({ id: null, method: 'ping' }));
+    await waitForLineCount(mcp, startCount + 3);
+
+    const err1 = JSON.parse(mcp.rawLines[startCount]);
+    const err2 = JSON.parse(mcp.rawLines[startCount + 1]);
+    const err3 = JSON.parse(mcp.rawLines[startCount + 2]);
+    assert.equal(err1.error.code, -32700);
+    assert.equal(err2.error.code, -32600);
+    assert.equal(err3.error.code, -32600);
   });
 });
