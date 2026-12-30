@@ -2,6 +2,17 @@
 
 All notable changes to this repository are documented in this file.
 
+## [1.5.0] - 2026-12-31
+
+### Added
+- `EMS`: typed CAP domain events `EmployeePromoted` and `LeaveStatusChanged` emitted after successful conditional DB updates (ready for SAP Event Mesh binding).
+- `EMS`: custom server bootstrap `EMS/srv/server.js` registering `/health/ready` DB readiness probe (`SELECT 1`) and safe `X-Correlation-ID` tracing header, wired into `EMS/mta.yaml` HTTP health check.
+- `EMS`: virtual `statusCriticality` elements on `Employees` and `LeaveRequests`, enriched Fiori Elements V4 annotations (`Common.Text`, `Common.ValueList`, `UI.Criticality`, `UI.HeaderFacets`/`DataPoint`, `UI.DataFieldForAction`, nested `leaveRequests` Object Page facet), and `EMS/_i18n/i18n.properties`.
+- `EMS`: Fiori Elements V4 app descriptor (`EMS/app/employees/webapp/manifest.json`, `Component.js`, `i18n/i18n.properties`) with automated structure tests (`EMS/test/fiori-app.test.js`).
+- `docs/architecture.md` with BTP reference architecture Mermaid diagram, design rationale, and verification strategy.
+- Expanded `conflicts.test.js`, dynamic CDS role/scope parity checks in `btp-config.test.js`, `EPIPE` guard in `EMS/mcp/server.js`, defensive sort guard in `conflicts.js`, and embedded dashboard screenshot in `EMS/README.md`.
+- Bumped `EMS/package.json` and `EMS/mta.yaml` to `1.5.0`, regenerated `EMS/docs/EmployeeService.openapi3.json`, and updated `README.md` and `EMS/README.md`.
+
 ## [1.4.0] - 2026-12-31
 
 ### Added

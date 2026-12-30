@@ -1153,7 +1153,9 @@
                   "department_ID",
                   "department_ID desc",
                   "fullName",
-                  "fullName desc"
+                  "fullName desc",
+                  "statusCriticality",
+                  "statusCriticality desc"
                 ]
               }
             }
@@ -1184,7 +1186,8 @@
                   "salary",
                   "currency_code",
                   "department_ID",
-                  "fullName"
+                  "fullName",
+                  "statusCriticality"
                 ]
               }
             }
@@ -1323,7 +1326,8 @@
                   "salary",
                   "currency_code",
                   "department_ID",
-                  "fullName"
+                  "fullName",
+                  "statusCriticality"
                 ]
               }
             }
@@ -1434,7 +1438,9 @@
                   "department_ID",
                   "department_ID desc",
                   "fullName",
-                  "fullName desc"
+                  "fullName desc",
+                  "statusCriticality",
+                  "statusCriticality desc"
                 ]
               }
             }
@@ -1465,7 +1471,8 @@
                   "salary",
                   "currency_code",
                   "department_ID",
-                  "fullName"
+                  "fullName",
+                  "statusCriticality"
                 ]
               }
             }
@@ -1602,7 +1609,8 @@
                   "salary",
                   "currency_code",
                   "department_ID",
-                  "fullName"
+                  "fullName",
+                  "statusCriticality"
                 ]
               }
             }
@@ -2119,7 +2127,9 @@
                   "status",
                   "status desc",
                   "reviewerNote",
-                  "reviewerNote desc"
+                  "reviewerNote desc",
+                  "statusCriticality",
+                  "statusCriticality desc"
                 ]
               }
             }
@@ -2147,7 +2157,8 @@
                   "days",
                   "reason",
                   "status",
-                  "reviewerNote"
+                  "reviewerNote",
+                  "statusCriticality"
                 ]
               }
             }
@@ -2300,7 +2311,9 @@
                   "status",
                   "status desc",
                   "reviewerNote",
-                  "reviewerNote desc"
+                  "reviewerNote desc",
+                  "statusCriticality",
+                  "statusCriticality desc"
                 ]
               }
             }
@@ -2328,7 +2341,8 @@
                   "days",
                   "reason",
                   "status",
-                  "reviewerNote"
+                  "reviewerNote",
+                  "statusCriticality"
                 ]
               }
             }
@@ -2460,7 +2474,8 @@
                   "days",
                   "reason",
                   "status",
-                  "reviewerNote"
+                  "reviewerNote",
+                  "statusCriticality"
                 ]
               }
             }
@@ -2760,7 +2775,8 @@
                   "salary",
                   "currency_code",
                   "department_ID",
-                  "fullName"
+                  "fullName",
+                  "statusCriticality"
                 ]
               }
             }
@@ -3064,7 +3080,8 @@
                   "salary",
                   "currency_code",
                   "department_ID",
-                  "fullName"
+                  "fullName",
+                  "statusCriticality"
                 ]
               }
             }
@@ -3943,6 +3960,11 @@
             "type": "string",
             "maxLength": 121,
             "nullable": true
+          },
+          "statusCriticality": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           }
         }
       },
@@ -4325,6 +4347,11 @@
           "reviewerNote": {
             "type": "string",
             "maxLength": 200,
+            "nullable": true
+          },
+          "statusCriticality": {
+            "type": "integer",
+            "format": "int32",
             "nullable": true
           }
         }

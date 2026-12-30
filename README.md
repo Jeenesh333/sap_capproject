@@ -11,7 +11,7 @@ An open-source reference repository built with the [SAP Cloud Application Progra
 
 | Folder | Description |
 | --- | --- |
-| [`EMS/`](./EMS) | **Employee Management System** — CAP v9 reference service with departments, employees, lifecycle actions (`promote`, `transfer`, `terminate`), leave workflows (`approve`, `decline`, `cancel`, 20-day annual allowance), RBAC (`@requires`/`@restrict`), transactional audit logs, `SalaryHistory`, HR analytics (`departmentSummary`, `employeeLeaveBalance`, `upcomingLeaves`, `leaveConflictsSummary`), formula-safe CSV export, a stdio MCP server ([`EMS/mcp/`](./EMS/mcp)), BTP Cloud Foundry templates (`xs-security.json`, `mta.yaml`), an OpenAPI 3.0.2 spec, a zero-dependency web dashboard, Fiori annotations, `requests.http`, and automated `node:test` unit + integration tests. |
+| [`EMS/`](./EMS) | **Employee Management System** — CAP v9 reference service with departments, employees, lifecycle actions (`promote`, `transfer`, `terminate`), leave workflows (`approve`, `decline`, `cancel`, 20-day annual allowance), typed domain events (`EmployeePromoted`, `LeaveStatusChanged`), `/health/ready` probe + `X-Correlation-ID`, RBAC (`@requires`/`@restrict`), transactional audit logs, `SalaryHistory`, HR analytics (`departmentSummary`, `employeeLeaveBalance`, `upcomingLeaves`, `leaveConflictsSummary`), formula-safe CSV export, a stdio MCP server ([`EMS/mcp/`](./EMS/mcp)), BTP Cloud Foundry templates (`xs-security.json`, `mta.yaml`), a Fiori Elements V4 app descriptor (`EMS/app/employees/`), an OpenAPI 3.0.2 spec, a zero-dependency web dashboard, `requests.http`, and automated `node:test` unit + integration + MCP tests. |
 | [`my-bookshop/`](./my-bookshop) | Earlier CAP starter project demonstrating basic catalog modeling, input validation, rounded overstock pricing, and unit tests. |
 
 ## What `EMS` Demonstrates for SAP CAP Developers
@@ -22,8 +22,11 @@ An open-source reference repository built with the [SAP Cloud Application Progra
 - **Leave workflows & HR analytics**: overlap detection, 20-day annual leave allowance enforcement, authenticated `cancel` (ownership checks deferred until real IdP mapping replaces mocked dev auth), status-patch blocking, annual leave balances, upcoming leave forecasts, average salary, department budget utilization, and formula-injection-safe CSV export.
 - **Zero-dependency dashboard & OpenAPI**: visit `http://localhost:4004/` for an interactive HTML dashboard or open [`EMS/docs/EmployeeService.openapi3.json`](./EMS/docs/EmployeeService.openapi3.json).
 - **AI / Joule / MCP integration**: deterministic department leave-conflict analyzer (`leaveConflictsSummary`) wrapped by a zero-dependency stdio MCP server ([`EMS/mcp/server.js`](./EMS/mcp/server.js)) for Claude Desktop / Claude Code, plus OpenAPI 3.0.2 metadata ready for SAP Joule Studio Actions.
-- **BTP Cloud Foundry deployment template**: [`EMS/xs-security.json`](./EMS/xs-security.json) and [`EMS/mta.yaml`](./EMS/mta.yaml) aligned with `Employee`, `Manager`, and `HRAdmin` roles (template only—untested on a live BTP subaccount).
-- **Zero-extra-dependency integration testing** using Node's built-in `node:test` + `fetch` against an in-memory SQLite CAP server.
+- **BTP Cloud Foundry deployment template & observability**: [`EMS/xs-security.json`](./EMS/xs-security.json), [`EMS/mta.yaml`](./EMS/mta.yaml) (HTTP health check on `/health/ready`), `X-Correlation-ID` tracing in [`EMS/srv/server.js`](./EMS/srv/server.js), and typed domain events ready for SAP Event Mesh (*template only—untested on a live BTP subaccount*).
+- **Fiori Elements V4 readiness**: rich CDS annotations (`UI.Criticality`, `Common.Text`, `Common.ValueList`, `UI.HeaderFacets`, `UI.DataFieldForAction`, nested `leaveRequests` Object Page table, `i18n`) plus a real Fiori Elements V4 descriptor at [`EMS/app/employees/webapp/`](./EMS/app/employees/webapp/).
+- **Zero-extra-dependency testing**: `node:test` covering pure utils, CSV formula escaping, sweep-line conflicts, dynamic BTP role/scope parity, Fiori descriptor checks, live HTTP/OData V4 + domain event integration tests, and spawned stdio MCP tests.
+
+See [`docs/architecture.md`](./docs/architecture.md) for the BTP reference architecture diagram and design trade-offs.
 
 ## Architecture (`EMS`)
 
