@@ -116,6 +116,9 @@ describe('EMS EmployeeService API', () => {
     const empUpcoming = await api('GET', '/upcomingLeaves(daysAhead=30)', { auth: AUTH.employee });
     assert.equal(empUpcoming.status, 403);
 
+    const empConflicts = await api('GET', '/leaveConflictsSummary(daysAhead=30)', { auth: AUTH.employee });
+    assert.equal(empConflicts.status, 403);
+
     const mgrPromote = await api('POST', `/Employees(${MAYA_ID})/EmployeeService.promote`, {
       auth: AUTH.manager,
       body: { newRole: 'Staff Engineer', newSalary: 130000 },
@@ -434,6 +437,36 @@ describe('EMS EmployeeService API', () => {
     const upcoming = await api('GET', '/upcomingLeaves(daysAhead=30)', { auth: AUTH.manager });
     assert.equal(upcoming.status, 200);
     assert.ok(upcoming.data.value.some((item) => item.employeeId === 'EMP-1002'));
+
+    const badDays = await api('GET', '/leaveConflictsSummary(daysAhead=0)', { auth: AUTH.manager });
+    assert.equal(badDays.status, 400);
+
+    // Book a leave for Aarav overlapping Maya's approved 2026-12-28..30 leave (Wait: today is 2026-12-31, so test a future window!)
+    const aaravId = '22222222-2222-4222-8222-222222222201';
+    const d1 = new Date();
+    const startDate = new Date(Date.UTC(d1.getUTCFullYear(), d1.getUTCMonth(), d1.getUTCDate() + 5)).toISOString().slice(0, 10);
+    const endDate = new Date(Date.UTC(d1.getUTCFullYear(), d1.getUTCMonth(), d1.getUTCDate() + 6)).toISOString().slice(0, 10);
+    const c1 = await api('POST', '/LeaveRequests', {
+      auth: AUTH.employee,
+      body: { employee_ID: aaravId, type: 'Sick', startDate, endDate, reason: 'Conflict test 1' },
+    });
+    const c2 = await api('POST', '/LeaveRequests', {
+      auth: AUTH.employee,
+      body: { employee_ID: MAYA_ID, type: 'Sick', startDate, endDate, reason: 'Conflict test 2' },
+    });
+    assert.equal(c1.status, 201);
+    assert.equal(c2.status, 201);
+
+    const conflicts = await api('GET', '/leaveConflictsSummary(daysAhead=14)', { auth: AUTH.manager });
+    assert.equal(conflicts.status, 200);
+    const hit = conflicts.data.value.find((c) => c.departmentCode === 'ENG' && c.startDate === startDate);
+    assert.ok(hit);
+    assert.equal(hit.employeeCount, 2);
+    assert.equal(hit.severity, 'High');
+    assert.equal(hit.overlapDays, 2);
+    // Clean up synthetic test leaves so later tests keep expected counts
+    await api('POST', `/LeaveRequests(${c1.data.ID})/EmployeeService.cancel`, { auth: AUTH.employee, body: { reason: 'cleanup' } });
+    await api('POST', `/LeaveRequests(${c2.data.ID})/EmployeeService.cancel`, { auth: AUTH.employee, body: { reason: 'cleanup' } });
   });
 
   it('promotes an employee as HRAdmin and rejects pay cuts', async () => {

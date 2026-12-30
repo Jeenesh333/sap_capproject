@@ -91,6 +91,21 @@ service EmployeeService @(path: '/api/ems') {
   @requires: ['Manager', 'HRAdmin']
   function upcomingLeaves(daysAhead : Integer) returns array of UpcomingLeaveItem;
 
+  type LeaveConflictItem {
+    departmentCode : String(10);
+    departmentName : String(100);
+    startDate      : Date;
+    endDate        : Date;
+    overlapDays    : Integer;
+    employeeCount  : Integer;
+    employees      : array of String(140);
+    statuses       : array of String(16);
+    severity       : String(10);
+  }
+
+  @requires: ['Manager', 'HRAdmin']
+  function leaveConflictsSummary(daysAhead : Integer) returns array of LeaveConflictItem;
+
   @requires: ['Manager', 'HRAdmin']
   function exportEmployeesCsv() returns LargeString;
 }

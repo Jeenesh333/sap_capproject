@@ -10,6 +10,7 @@ const {
   isValidEmail,
 } = require('./lib/utils');
 const { toCsv } = require('./lib/csv');
+const { findLeaveConflicts } = require('./lib/conflicts');
 
 module.exports = class EmployeeService extends cds.ApplicationService {
   async init() {
@@ -481,6 +482,31 @@ module.exports = class EmployeeService extends cds.ApplicationService {
           days: leave.days,
         };
       });
+    });
+
+    this.on('leaveConflictsSummary', async (req) => {
+      const daysAhead = req.data.daysAhead ?? 30;
+      if (!Number.isInteger(daysAhead) || daysAhead < 1 || daysAhead > 365) {
+        return req.error(400, 'daysAhead must be an integer between 1 and 365.');
+      }
+
+      const now = new Date();
+      const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+      const cutoffUtc = new Date(todayUtc.getTime() + daysAhead * DAY_MS);
+      const todayStr = formatUtcDate(todayUtc);
+      const cutoffStr = formatUtcDate(cutoffUtc);
+
+      const [leaves, employees, departments] = await Promise.all([
+        SELECT.from(DbLeaveRequests).where({
+          status: { in: ['Pending', 'Approved'] },
+          endDate: { '>=': todayStr },
+          startDate: { '<=': cutoffStr },
+        }),
+        SELECT.from(DbEmployees).columns('ID', 'employeeId', 'firstName', 'lastName', 'status', 'department_ID'),
+        SELECT.from(DbDepartments).columns('ID', 'code', 'name'),
+      ]);
+
+      return findLeaveConflicts(leaves, employees, departments, todayStr, cutoffStr);
     });
 
     this.on('exportEmployeesCsv', async () => {
