@@ -68,7 +68,7 @@ describe('EMS EmployeeService API', () => {
     }
   });
 
-  it('serves the EMS web dashboard HTML at /', async () => {
+  it('serves the EMS web dashboard HTML at / and Fiori Elements app at /employees/webapp/index.html', async () => {
     const res = await fetch(`${rootUrl}/`);
     assert.equal(res.status, 200);
     const html = await res.text();
@@ -81,6 +81,17 @@ describe('EMS EmployeeService API', () => {
     assert.ok(html.includes('salary-history-tbody'));
     assert.ok(html.includes("replace(/'/g, \"''\")"));
     assert.ok(html.includes('loadSeq'));
+
+    const feRes = await fetch(`${rootUrl}/employees/webapp/index.html`);
+    assert.equal(feRes.status, 200);
+    const feHtml = await feRes.text();
+    assert.ok(feHtml.includes('ems.employees'));
+
+    const metaRes = await fetch(`${baseUrl}/$metadata`, { headers: { Authorization: AUTH.employee } });
+    assert.equal(metaRes.status, 200);
+    const metadataXml = await metaRes.text();
+    assert.doesNotMatch(metadataXml, /\{i18n>/);
+    assert.match(metadataXml, /Core\.OperationAvailable/);
   });
 
   it('rejects unauthenticated requests with 401', async () => {
@@ -94,6 +105,7 @@ describe('EMS EmployeeService API', () => {
     assert.equal(data.value.length, 5);
     assert.equal(data.value[0].fullName, 'Aarav Sharma');
     assert.equal(data.value[0].statusCriticality, 3); // Active
+    assert.equal(data.value[0].isActiveForAction, true);
     assert.equal(data.value[4].statusCriticality, 2); // OnLeave
 
     const leaves = await api('GET', '/LeaveRequests', { auth: AUTH.employee });
@@ -102,8 +114,11 @@ describe('EMS EmployeeService API', () => {
     const approved = leaves.data.value.find((l) => l.status === 'Approved');
     const rejected = leaves.data.value.find((l) => l.status === 'Rejected');
     assert.equal(pending.statusCriticality, 2);
+    assert.equal(pending.isPendingAction, true);
     assert.equal(approved.statusCriticality, 3);
+    assert.equal(approved.isPendingAction, false);
     assert.equal(rejected.statusCriticality, 1);
+    assert.equal(rejected.isPendingAction, false);
 
     // Verify native CDS case expression works across $select, $expand, $filter, and $orderby
     const selected = await api('GET', '/Employees?$select=ID,statusCriticality&$orderby=statusCriticality asc', {
@@ -607,6 +622,7 @@ describe('EMS EmployeeService API', () => {
     assert.equal(terminated.status, 200);
     assert.equal(terminated.data.status, 'Terminated');
     assert.equal(terminated.data.statusCriticality, 1);
+    assert.equal(terminated.data.isActiveForAction, false);
 
     const updatedLeave = await api('GET', `/LeaveRequests(${leave.data.ID})`, { auth: AUTH.hr });
     assert.equal(updatedLeave.data.status, 'Rejected');

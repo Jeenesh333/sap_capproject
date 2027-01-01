@@ -23,13 +23,17 @@ service EmployeeService @(path: '/api/ems') {
       when 'OnLeave'    then 2
       when 'Terminated' then 1
       else 0
-    end as statusCriticality : Integer
+    end as statusCriticality : Integer,
+    case when status = 'Terminated' then false else true end as isActiveForAction : Boolean
   } actions {
     @requires: 'HRAdmin'
+    @Core.OperationAvailable: in.isActiveForAction
     action promote(newRole : String(80), newSalary : Decimal(10, 2)) returns Employees;
     @requires: 'HRAdmin'
+    @Core.OperationAvailable: in.isActiveForAction
     action transfer(newDepartment : UUID, reason : String(200)) returns Employees;
     @requires: 'HRAdmin'
+    @Core.OperationAvailable: in.isActiveForAction
     action terminate(reason : String(200)) returns Employees;
   };
 
@@ -45,13 +49,17 @@ service EmployeeService @(path: '/api/ems') {
       when 'Pending'   then 2
       when 'Rejected'  then 1
       else 0
-    end as statusCriticality : Integer
+    end as statusCriticality : Integer,
+    case when status = 'Pending' then true else false end as isPendingAction : Boolean
   } actions {
     @requires: ['Manager', 'HRAdmin']
+    @Core.OperationAvailable: in.isPendingAction
     action approve(note : String(200)) returns LeaveRequests;
     @requires: ['Manager', 'HRAdmin']
+    @Core.OperationAvailable: in.isPendingAction
     action decline(note : String(200)) returns LeaveRequests;
     @requires: 'authenticated-user'
+    @Core.OperationAvailable: in.isPendingAction
     action cancel(reason : String(200)) returns LeaveRequests;
   };
 

@@ -1,11 +1,11 @@
 {
-  "_version": "1.65.0",
+  "_version": "1.59.0",
   "sap.app": {
     "id": "ems.employees",
     "type": "application",
     "i18n": "i18n/i18n.properties",
     "applicationVersion": {
-      "version": "1.5.0"
+      "version": "1.6.0"
     },
     "title": "{{appTitle}}",
     "description": "{{appDescription}}",
@@ -76,7 +76,6 @@
           "options": {
             "settings": {
               "contextPath": "/Employees",
-              "entitySet": "Employees",
               "variantManagement": "Page",
               "navigation": {
                 "Employees": {
@@ -94,8 +93,7 @@
           "name": "sap.fe.templates.ObjectPage",
           "options": {
             "settings": {
-              "contextPath": "/Employees",
-              "entitySet": "Employees"
+              "contextPath": "/Employees"
             }
           }
         }
