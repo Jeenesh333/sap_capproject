@@ -135,13 +135,15 @@ module.exports = class EmployeeService extends cds.ApplicationService {
     });
 
     this.after('CREATE', Employees, async (result, req) => {
-      if (!result?.ID) return;
+      // CAP v10 returns { affected } from CREATE; read created fields from req.data (keeping v9 fallback)
+      const entity = result?.ID ? result : req.data;
+      if (!entity?.ID) return;
       await recordAudit(
         req,
         'EMPLOYEE_CREATED',
         'Employees',
-        result.ID,
-        `Created ${result.employeeId || result.ID} (${result.role})`
+        entity.ID,
+        `Created ${entity.employeeId || entity.ID} (${entity.role})`
       );
     });
 
