@@ -12,12 +12,6 @@ const {
 const { toCsv } = require('./lib/csv');
 const { findLeaveConflicts } = require('./lib/conflicts');
 
-function enrichEmployee(row) {
-  if (!row) return row;
-  if (row.firstName || row.lastName) row.fullName = fullNameOf(row);
-  return row;
-}
-
 module.exports = class EmployeeService extends cds.ApplicationService {
   async init() {
     const { Departments, Employees, LeaveRequests } = this.entities;
@@ -66,26 +60,7 @@ module.exports = class EmployeeService extends cds.ApplicationService {
       }
     });
 
-    // Inject base name columns when virtual fullName is explicitly requested via $select
-    this.before('READ', Employees, (req) => {
-      const cols = req.query?.SELECT?.columns;
-      if (!Array.isArray(cols)) return;
-      const hasStar = cols.some((c) => c === '*');
-      if (hasStar) return;
-      const names = new Set(cols.map((c) => (typeof c === 'string' ? c : c?.ref?.[0])).filter(Boolean));
-      if (names.has('fullName')) {
-        if (!names.has('firstName')) cols.push({ ref: ['firstName'] });
-        if (!names.has('lastName')) cols.push({ ref: ['lastName'] });
-      }
-    });
-
-    // Employees virtual fields, validation, and lifecycle handlers
-    this.after('READ', Employees, (results) => {
-      if (!results) return;
-      const rows = Array.isArray(results) ? results : [results];
-      rows.forEach(enrichEmployee);
-    });
-
+    // Employees validation & lifecycle handlers
     this.before('CREATE', Employees, (req) => {
       if (req.data.status === 'Terminated') {
         return req.error(400, 'Cannot create an employee with status Terminated.');
@@ -332,7 +307,7 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         changedBy: req.user?.id || 'anonymous',
       };
       req.on('succeeded', () => this.emit('EmployeePromoted', promotedPayload));
-      return enrichEmployee(await SELECT.one.from(Employees).where({ ID: id }));
+      return SELECT.one.from(Employees).where({ ID: id });
     });
 
     this.on('transfer', Employees, async (req) => {
@@ -371,7 +346,7 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         id,
         `${oldDept?.code || 'NONE'} -> ${newDept.code}${reason ? `: ${reason}` : ''}`
       );
-      return enrichEmployee(await SELECT.one.from(Employees).where({ ID: id }));
+      return SELECT.one.from(Employees).where({ ID: id });
     });
 
     this.on('terminate', Employees, async (req) => {
@@ -420,7 +395,7 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         id,
         `Terminated ${current.employeeId} (auto-declined ${pendingLeaves.length} pending leave request(s))${reason ? `: ${reason}` : ''}`
       );
-      return enrichEmployee(await SELECT.one.from(Employees).where({ ID: id }));
+      return SELECT.one.from(Employees).where({ ID: id });
     });
 
     // Analytics & Reporting functions

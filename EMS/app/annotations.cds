@@ -1,7 +1,10 @@
 using EmployeeService from '../srv/ems-service';
 
 annotate EmployeeService.Departments with {
-  budget @Measures.ISOCurrency : currency_code;
+  code       @title : '{i18n>labelCode}';
+  name       @title : '{i18n>labelDepartment}';
+  costCenter @title : '{i18n>labelCostCenter}';
+  budget     @title : '{i18n>labelAnnualBudget}' @Measures.ISOCurrency : currency_code;
 };
 
 annotate EmployeeService.Departments with @(
@@ -46,8 +49,15 @@ annotate EmployeeService.Departments with @(
 );
 
 annotate EmployeeService.Employees with {
+  employeeId        @title : '{i18n>labelEmployeeId}';
+  fullName          @title : '{i18n>labelName}';
+  firstName         @title : '{i18n>labelFirstName}';
+  lastName          @title : '{i18n>labelLastName}';
+  email             @title : '{i18n>labelEmail}';
+  role              @title : '{i18n>labelRole}';
   status            @title : '{i18n>labelStatus}';
-  salary            @Measures.ISOCurrency : currency_code;
+  hireDate          @title : '{i18n>labelHireDate}';
+  salary            @title : '{i18n>labelSalary}' @Measures.ISOCurrency : currency_code;
   statusCriticality @UI.Hidden;
   isActiveForAction @UI.Hidden;
   department @(
@@ -146,12 +156,19 @@ annotate EmployeeService.Employees with @(
 );
 
 annotate EmployeeService.LeaveRequests with {
+  type              @title : '{i18n>labelType}';
+  startDate         @title : '{i18n>labelStartDate}';
+  endDate           @title : '{i18n>labelEndDate}';
+  days              @title : '{i18n>labelDays}';
+  reason            @title : '{i18n>labelReason}';
+  status            @title : '{i18n>labelStatus}';
+  reviewerNote      @title : '{i18n>labelReviewerNote}';
   statusCriticality @UI.Hidden;
   isPendingAction   @UI.Hidden;
   employee @(
     title  : '{i18n>labelEmployee}',
     Common : {
-      Text            : employee.lastName,
+      Text            : employee.fullName,
       TextArrangement : #TextOnly,
       ValueList       : {
         Label          : '{i18n>employeesTitle}',
@@ -172,7 +189,7 @@ annotate EmployeeService.LeaveRequests with @(
     HeaderInfo : {
       TypeName       : '{i18n>leaveRequestType}',
       TypeNamePlural : '{i18n>leaveRequestsTitle}',
-      Title          : { Value : employee.lastName },
+      Title          : { Value : employee.fullName },
       Description    : { Value : type }
     },
     HeaderFacets : [
@@ -248,6 +265,15 @@ annotate EmployeeService.LeaveRequests with @(
   }
 );
 
+annotate EmployeeService.AuditLogs with {
+  createdAt  @title : '{i18n>labelTimestamp}';
+  actor      @title : '{i18n>labelActor}';
+  action     @title : '{i18n>labelAction}';
+  entityName @title : '{i18n>labelEntity}';
+  entityId   @title : '{i18n>labelEntityId}';
+  details    @title : '{i18n>labelDetails}';
+};
+
 annotate EmployeeService.AuditLogs with @(
   title : '{i18n>auditLogsTitle}',
   UI    : {
@@ -268,6 +294,17 @@ annotate EmployeeService.AuditLogs with @(
     ]
   }
 );
+
+annotate EmployeeService.SalaryHistory with {
+  effectiveAt    @title : '{i18n>labelEffectiveAt}';
+  employee       @title : '{i18n>labelEmployee}';
+  previousRole   @title : '{i18n>labelPreviousRole}';
+  newRole        @title : '{i18n>labelNewRole}';
+  previousSalary @title : '{i18n>labelPreviousSalary}';
+  newSalary      @title : '{i18n>labelNewSalary}';
+  changePct      @title : '{i18n>labelChangePct}';
+  changedBy      @title : '{i18n>labelChangedBy}';
+};
 
 annotate EmployeeService.SalaryHistory with @(
   title : '{i18n>salaryHistoryTitle}',

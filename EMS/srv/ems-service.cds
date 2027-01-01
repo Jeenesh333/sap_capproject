@@ -17,14 +17,14 @@ service EmployeeService @(path: '/api/ems') {
   ]
   entity Employees as projection on ems.Employees {
     *,
-    virtual null as fullName : String(121),
+    firstName || ' ' || lastName as fullName : String(121),
     case status
       when 'Active'     then 3
       when 'OnLeave'    then 2
       when 'Terminated' then 1
       else 0
     end as statusCriticality : Integer,
-    case when status = 'Terminated' then false else true end as isActiveForAction : Boolean
+    case when status in ('Active', 'OnLeave') then true else false end as isActiveForAction : Boolean
   } actions {
     @requires: 'HRAdmin'
     @Core.OperationAvailable: in.isActiveForAction

@@ -82,15 +82,16 @@ describe('EMS EmployeeService API', () => {
     assert.ok(html.includes("replace(/'/g, \"''\")"));
     assert.ok(html.includes('loadSeq'));
 
-    const feRes = await fetch(`${rootUrl}/employees/webapp/index.html`);
-    assert.equal(feRes.status, 200);
-    const feHtml = await feRes.text();
-    assert.ok(feHtml.includes('ems.employees'));
+    for (const asset of ['index.html', 'manifest.json', 'Component.js', 'i18n/i18n.properties']) {
+      const assetRes = await fetch(`${rootUrl}/employees/webapp/${asset}`);
+      assert.equal(assetRes.status, 200, `expected 200 for /employees/webapp/${asset}`);
+    }
 
     const metaRes = await fetch(`${baseUrl}/$metadata`, { headers: { Authorization: AUTH.employee } });
     assert.equal(metaRes.status, 200);
     const metadataXml = await metaRes.text();
     assert.doesNotMatch(metadataXml, /\{i18n>/);
+    assert.doesNotMatch(metadataXml, /\{\{/);
     assert.match(metadataXml, /Core\.OperationAvailable/);
   });
 
@@ -145,6 +146,18 @@ describe('EMS EmployeeService API', () => {
     assert.equal(singleEmp.status, 200);
     assert.equal(singleEmp.data.fullName, 'Maya Patel');
     assert.equal(singleEmp.data.statusCriticality, 3);
+
+    // Native CDS fullName expression supports $filter and $orderby directly in SQL
+    const byName = await api('GET', "/Employees?$filter=fullName%20eq%20'Aarav%20Sharma'", { auth: AUTH.employee });
+    assert.equal(byName.status, 200);
+    assert.equal(byName.data.value.length, 1);
+    assert.equal(byName.data.value[0].employeeId, 'EMP-1001');
+
+    const sortedDesc = await api('GET', '/Employees?$select=fullName&$orderby=fullName%20desc', {
+      auth: AUTH.employee,
+    });
+    assert.equal(sortedDesc.status, 200);
+    assert.equal(sortedDesc.data.value[0].fullName, 'Sofia Chen');
   });
 
   it('enforces role-based authorization on privileged operations', async () => {

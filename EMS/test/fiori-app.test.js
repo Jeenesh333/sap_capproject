@@ -25,11 +25,13 @@ describe('EMS Fiori Elements V4 app', () => {
     assert.equal(manifest['sap.app'].dataSources.mainService.uri, '/api/ems/');
     assert.equal(manifest['sap.app'].dataSources.mainService.settings.odataVersion, '4.0');
     assert.equal(manifest['sap.app'].dataSources.mainService.settings.localUri, undefined);
+    assert.equal(manifest['sap.ui5'].flexEnabled, true);
 
     const targets = manifest['sap.ui5'].routing.targets;
     assert.equal(targets.EmployeesList.name, 'sap.fe.templates.ListReport');
     assert.equal(targets.EmployeesList.options.settings.contextPath, '/Employees');
     assert.equal(targets.EmployeesList.options.settings.entitySet, undefined);
+    assert.equal(targets.EmployeesList.options.settings.variantManagement, 'Page');
     assert.equal(targets.EmployeesObjectPage.name, 'sap.fe.templates.ObjectPage');
     assert.equal(targets.EmployeesObjectPage.options.settings.contextPath, '/Employees');
     assert.equal(targets.EmployeesObjectPage.options.settings.entitySet, undefined);
@@ -40,7 +42,7 @@ describe('EMS Fiori Elements V4 app', () => {
     }
   });
 
-  it('includes Component.js and runnable index.html with sap_horizon theme', () => {
+  it('includes Component.js and runnable index.html with sap_horizon and LocalStorageConnector', () => {
     const component = fs.readFileSync(path.join(WEBAPP, 'Component.js'), 'utf8');
     assert.match(component, /sap\/fe\/core\/AppComponent/);
     assert.match(component, /ems\.employees\.Component/);
@@ -49,9 +51,11 @@ describe('EMS Fiori Elements V4 app', () => {
     assert.match(indexHtml, /sap-ui-core\.js/);
     assert.match(indexHtml, /sap_horizon/);
     assert.match(indexHtml, /ems\.employees/);
+    assert.match(indexHtml, /LocalStorageConnector/);
+    assert.match(indexHtml, /data-sap-ui-xx-componentPreload="off"/);
   });
 
-  it('resolves every {i18n>...} token in annotations.cds and compiles EDMX V4 with OperationAvailable and ISOCurrency', async () => {
+  it('resolves every {i18n>...} token and emits exact EDMX V4 bindings', async () => {
     const annotations = fs.readFileSync(path.join(EMS_ROOT, 'app', 'annotations.cds'), 'utf8');
     const i18n = parseProperties(path.join(EMS_ROOT, '_i18n', 'i18n.properties'));
     const tokens = [...annotations.matchAll(/\{i18n>([^}]+)\}/g)].map((m) => m[1]);
@@ -65,12 +69,61 @@ describe('EMS Fiori Elements V4 app', () => {
       path.join(EMS_ROOT, 'app', 'annotations.cds'),
     ]);
     const edmx = cds.compile.to.edmx(model, { service: 'EmployeeService', version: 'v4' });
-    assert.match(edmx, /Core\.OperationAvailable/);
-    assert.match(edmx, /isActiveForAction/);
-    assert.match(edmx, /isPendingAction/);
-    assert.match(edmx, /Measures\.ISOCurrency/);
-    assert.match(edmx, /UI\.Hidden/);
+
+    for (const action of ['promote', 'transfer', 'terminate']) {
+      assert.match(
+        edmx,
+        new RegExp(
+          `<Annotations Target="EmployeeService\\.${action}\\(EmployeeService\\.Employees\\)">\\s*(?:<Annotation[^>]*/>\\s*)*<Annotation Term="Core\\.OperationAvailable" Path="in/isActiveForAction"/>`
+        ),
+        `missing OperationAvailable for Employees.${action}`
+      );
+    }
+    for (const action of ['approve', 'decline', 'cancel']) {
+      assert.match(
+        edmx,
+        new RegExp(
+          `<Annotations Target="EmployeeService\\.${action}\\(EmployeeService\\.LeaveRequests\\)">\\s*(?:<Annotation[^>]*/>\\s*)*<Annotation Term="Core\\.OperationAvailable" Path="in/isPendingAction"/>`
+        ),
+        `missing OperationAvailable for LeaveRequests.${action}`
+      );
+    }
+
+    for (const target of [
+      'EmployeeService.Employees/statusCriticality',
+      'EmployeeService.Employees/isActiveForAction',
+      'EmployeeService.LeaveRequests/statusCriticality',
+      'EmployeeService.LeaveRequests/isPendingAction',
+    ]) {
+      assert.match(
+        edmx,
+        new RegExp(`<Annotations Target="${target}">\\s*(?:<Annotation[^>]*/>\\s*)*<Annotation Term="UI\\.Hidden" Bool="true"/>`),
+        `missing UI.Hidden for ${target}`
+      );
+    }
+
+    for (const target of ['EmployeeService.Departments/budget', 'EmployeeService.Employees/salary']) {
+      assert.match(
+        edmx,
+        new RegExp(`<Annotations Target="${target}">\\s*(?:<Annotation[^>]*/>\\s*)*<Annotation Term="Measures\\.ISOCurrency" Path="currency_code"/>`),
+        `missing ISOCurrency for ${target}`
+      );
+    }
+
+    for (const target of [
+      'EmployeeService.Departments/code',
+      'EmployeeService.Employees/fullName',
+      'EmployeeService.Employees/salary',
+      'EmployeeService.LeaveRequests/status',
+      'EmployeeService.SalaryHistory/changedBy',
+    ]) {
+      assert.match(
+        edmx,
+        new RegExp(`<Annotations Target="${target}">\\s*(?:<Annotation[^>]*/>\\s*)*<Annotation Term="Common\\.Label"`),
+        `missing element-level Common.Label for ${target}`
+      );
+    }
+
     assert.match(edmx, /EmployeeLeaves/);
-    // Raw {i18n>...} resolution at runtime is verified against live /api/ems/$metadata in ems-service.test.js
   });
 });

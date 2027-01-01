@@ -12,7 +12,7 @@ EMS/
 ├── app/
 │   ├── index.html               # Zero-dependency interactive EMS web dashboard
 │   ├── annotations.cds          # Fiori Elements annotations (Criticality, ValueList, actions, Object Page)
-│   └── employees/webapp/        # Fiori Elements V4 app descriptor (manifest.json, Component.js, i18n)
+│   └── employees/webapp/        # Runnable Fiori Elements V4 app (index.html, manifest.json, Component.js, i18n)
 ├── db/
 │   ├── schema.cds               # Departments, Employees, LeaveRequests, AuditLogs entities
 │   └── data/                    # Synthetic CSV seed data
@@ -88,7 +88,7 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:4004` to use the custom web dashboard, or open `http://localhost:4004/employees/webapp/index.html` for the **SAP Fiori Elements V4** List Report + Object Page app (if your browser doesn't prompt on XHR `$metadata`, visit `http://localhost:4004/api/ems/$metadata` once first and sign in with `hr` / `hr`).
+Open `http://localhost:4004` to use the custom web dashboard, or open `http://localhost:4004/employees/webapp/index.html` for the **SAP Fiori Elements V4** List Report + Object Page app (requires internet access to load SAPUI5 `1.120.21` from `ui5.sap.com`; if your browser doesn't prompt on XHR `$metadata`, visit `http://localhost:4004/api/ems/$metadata` once first and sign in with `hr` / `hr`).
 
 ## Scripts
 
