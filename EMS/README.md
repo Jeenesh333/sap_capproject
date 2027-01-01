@@ -66,7 +66,7 @@ EMS/
 - **BTP Cloud Foundry template**: [`xs-security.json`](./xs-security.json) and [`mta.yaml`](./mta.yaml) map `Employee`, `Manager`, and `HRAdmin` scopes/role-templates/role-collections to an XSUAA + HANA HDI container layout. *Template only—not tested against a live BTP subaccount.* Before deploying to BTP: install `@cap-js/hana` and `@sap/xssec`, remove or move synthetic seed CSVs out of `db/data/`, and suffix the subaccount-global role-collection names (`EMS_Employee`, `EMS_Manager`, `EMS_HRAdmin`) if deploying to more than one space in the same subaccount.
 - **Transactional audit trail & compensation history**: `AuditLogs` records `EMPLOYEE_CREATED`, `EMPLOYEE_PROMOTED`, `EMPLOYEE_TRANSFERRED`, `EMPLOYEE_TERMINATED`, `LEAVE_APPROVED`, `LEAVE_DECLINED`, and `LEAVE_CANCELLED`; `SalaryHistory` stores structured role/salary diffs and `%` changes from every `promote` action.
 - **Domain events & observability**: typed `EmployeePromoted` and `LeaveStatusChanged` events emitted after conditional DB updates (Event Mesh-ready), custom `/health/ready` DB readiness probe (complementing CAP's built-in `/health`), and safe `X-Correlation-ID` response tracing in [`srv/server.js`](./srv/server.js).
-- **Fiori Elements V4 ready**: virtual `statusCriticality` elements (`Active=3`, `OnLeave=2`, `Terminated=1`; `Approved=3`, `Pending=2`, `Rejected=1`, `Cancelled=0`), `Common.Text`/`TextArrangement`, `Common.ValueList`, `UI.HeaderFacets`/`DataPoint`, `UI.DataFieldForAction`, nested `leaveRequests` Object Page table, `_i18n/i18n.properties`, and app descriptor under [`app/employees/webapp/`](./app/employees/webapp/).
+- **Fiori Elements V4 app & annotations**: native CDS `statusCriticality`, `isActiveForAction`, and `isPendingAction` columns wired to `UI.Criticality` and `Core.OperationAvailable`, `@Measures.ISOCurrency: currency_code` on `salary`/`budget`, `@UI.Hidden` technical fields, `Common.Text`/`TextArrangement`, `Common.ValueList`, `UI.HeaderFacets`/`DataPoint`, `UI.DataFieldForAction`, Object Page facets for `Departments`/`Employees`/`LeaveRequests` (using `@UI.LineItem #EmployeeLeaves`), full `_i18n/i18n.properties` labels, and a runnable SAPUI5 `sap_horizon` app at [`app/employees/webapp/index.html`](./app/employees/webapp/index.html).
 - **OpenAPI 3.0.2 export**: regenerate [`docs/EmployeeService.openapi3.json`](./docs/EmployeeService.openapi3.json) with `npm run openapi`.
 
 ## Mocked Development Users
@@ -88,7 +88,7 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:4004` to use the web dashboard.
+Open `http://localhost:4004` to use the custom web dashboard, or open `http://localhost:4004/employees/webapp/index.html` for the **SAP Fiori Elements V4** List Report + Object Page app (if your browser doesn't prompt on XHR `$metadata`, visit `http://localhost:4004/api/ems/$metadata` once first and sign in with `hr` / `hr`).
 
 ## Scripts
 

@@ -2,6 +2,18 @@
 
 All notable changes to this repository are documented in this file.
 
+## [1.6.0] - 2027-01-02
+
+### Added
+- `EMS`: runnable SAP Fiori Elements V4 app (`EMS/app/employees/webapp/index.html`, SAPUI5 `1.120.21` / `sap_horizon` theme), linked from `EMS/app/index.html`.
+- `EMS`: dynamic action enablement via native CDS `case` boolean columns `isActiveForAction` (`Employees`) and `isPendingAction` (`LeaveRequests`), bound to `@Core.OperationAvailable` on `promote`, `transfer`, `terminate`, `approve`, `decline`, and `cancel`.
+- `EMS`: `@Measures.ISOCurrency: currency_code` on `Employees.salary` and `Departments.budget`, `@UI.Hidden` on technical helper columns, `@UI.LineItem #EmployeeLeaves` (without redundant `Employee` column on the Employee Object Page), `Departments` and `LeaveRequests` Object Page `Facets`/`FieldGroup`/`HeaderFacets`, and full `{i18n>...}` label coverage in `EMS/_i18n/i18n.properties`.
+- `EMS`: expanded `EMS/test/fiori-app.test.js` to verify `index.html`, `manifest.json`, every `{{...}}` and `{i18n>...}` key, and compiled EDMX V4 output (`Core.OperationAvailable`, `Measures.ISOCurrency`, `UI.Hidden`).
+
+### Changed
+- `EMS`: set `flexEnabled: false` (prevents `/sap/bc/lrep` 404s in local dev without FLP) and removed redundant `entitySet` properties in `manifest.json`.
+- `EMS`: bumped `EMS/package.json`, `EMS/mta.yaml`, and `manifest.json` to `1.6.0`, regenerated `EMS/docs/EmployeeService.openapi3.json`, and updated `README.md` and `EMS/README.md`.
+
 ## [1.5.0] - 2026-12-31
 
 ### Added
