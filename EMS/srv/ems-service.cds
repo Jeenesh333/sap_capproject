@@ -71,6 +71,30 @@ service EmployeeService @(path: '/api/ems') {
   @requires: 'HRAdmin'
   entity SalaryHistory as projection on ems.SalaryHistory;
 
+  @odata.draft.enabled
+  @restrict: [
+    { grant: 'READ',                                     to: 'authenticated-user' },
+    { grant: ['CREATE', 'UPDATE', 'DELETE', 'submit'],   to: ['Manager', 'HRAdmin'] },
+    { grant: 'complete',                                 to: 'HRAdmin' }
+  ]
+  entity PerformanceReviews as projection on ems.PerformanceReviews {
+    *,
+    case status
+      when 'Completed' then 3
+      when 'Submitted' then 2
+      else 0
+    end as statusCriticality : Integer,
+    case when status = 'Draft' then true else false end as isDraftAction : Boolean,
+    case when status = 'Submitted' then true else false end as isSubmittedAction : Boolean
+  } actions {
+    @requires: ['Manager', 'HRAdmin']
+    @Core.OperationAvailable: in.isDraftAction
+    action submit() returns PerformanceReviews;
+    @requires: 'HRAdmin'
+    @Core.OperationAvailable: in.isSubmittedAction
+    action complete() returns PerformanceReviews;
+  };
+
   type DepartmentSummaryItem {
     departmentCode       : String(10);
     departmentName       : String(100);
@@ -154,6 +178,40 @@ service EmployeeService @(path: '/api/ems') {
     email         : String(120)
   ) returns Employees;
 
+  type OrgNode {
+    id                : UUID;
+    employeeId        : String(16);
+    fullName          : String(121);
+    role              : String(80);
+    departmentCode    : String(10);
+    departmentName    : String(100);
+    status            : String(16);
+    managerId         : UUID;
+    managerName       : String(121);
+    depth             : Integer;
+    directReportCount : Integer;
+    totalTeamSize     : Integer;
+  }
+
+  @requires: 'authenticated-user'
+  function orgChart() returns array of OrgNode;
+
+  type BulkImportError {
+    row        : Integer;
+    employeeId : String(40);
+    message    : String(200);
+  }
+
+  type BulkImportResult {
+    totalRows     : Integer;
+    importedCount : Integer;
+    skippedCount  : Integer;
+    errors        : array of BulkImportError;
+  }
+
+  @requires: 'HRAdmin'
+  action importEmployeesCsv(csv : LargeString) returns BulkImportResult;
+
   // Domain events (ready for SAP Event Mesh binding in production)
   event EmployeePromoted {
     employeeId     : String(16);
@@ -173,4 +231,24 @@ service EmployeeService @(path: '/api/ems') {
     actor          : String(100);
     note           : String(200);
   }
+
+  event ReviewCompleted {
+    reviewId   : UUID;
+    employeeId : String(16);
+    period     : String(16);
+    rating     : Integer;
+    actor      : String(100);
+  }
 }
+
+annotate EmployeeService.Departments with {
+  modifiedAt @odata.etag;
+};
+
+annotate EmployeeService.Employees with {
+  modifiedAt @odata.etag;
+};
+
+annotate EmployeeService.LeaveRequests with {
+  modifiedAt @odata.etag;
+};

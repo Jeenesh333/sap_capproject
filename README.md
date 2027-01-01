@@ -11,7 +11,7 @@ An open-source reference repository built with the [SAP Cloud Application Progra
 
 | Folder | Description |
 | --- | --- |
-| [`EMS/`](./EMS) | **Employee Management System** — CAP v9 reference service with departments, employees, lifecycle actions (`promote`, `transfer`, `terminate`), leave workflows (`approve`, `decline`, `cancel`, 20-day annual allowance), typed domain events (`EmployeePromoted`, `LeaveStatusChanged`), `/health/ready` probe + `X-Correlation-ID`, RBAC (`@requires`/`@restrict`), transactional audit logs, `SalaryHistory`, HR analytics (`departmentSummary`, `employeeLeaveBalance`, `upcomingLeaves`, `leaveConflictsSummary`), formula-safe CSV export, a read-only Northwind OData V4 directory mashup with `HRAdmin` import (`externalEmployees`, `importNorthwindEmployee`), a stdio MCP server ([`EMS/mcp/`](./EMS/mcp)), BTP Cloud Foundry templates (`xs-security.json`, `mta.yaml`), a runnable Fiori Elements V4 app (`EMS/app/employees/webapp/index.html`), an OpenAPI 3.0.2 spec, a zero-dependency web dashboard, `requests.http`, and automated `node:test` unit + integration + MCP tests. |
+| [`EMS/`](./EMS) | **Employee Management System (v2.0.0)** — Full-fledged CAP v9 portal featuring org hierarchy (`orgChart`, cycle checks, report reassignment), CAP draft-enabled `PerformanceReviews` (`@odata.draft.enabled`, `ReviewCompleted`), ETag optimistic concurrency (`428`/`412`), bulk RFC 4180 CSV import, server-side pagination, lifecycle actions (`promote`, `transfer`, `terminate`), leave workflows (`approve`, `decline`, `cancel`, 20-day allowance), RBAC, `AuditLogs`, `SalaryHistory`, HR analytics + pure SVG charts, Northwind OData V4 mashup, stdio MCP server ([`EMS/mcp/`](./EMS/mcp)), BTP CF templates (`xs-security.json`, `mta.yaml`), multi-entity Fiori Elements V4 app + Launchpad hub, OpenAPI 3.0.2, and [`docs/interview-guide.md`](./docs/interview-guide.md). |
 | [`my-bookshop/`](./my-bookshop) | Earlier CAP starter project demonstrating basic catalog modeling, input validation, rounded overstock pricing, and unit tests. |
 
 ## What `EMS` Demonstrates for SAP CAP Developers
@@ -27,7 +27,7 @@ An open-source reference repository built with the [SAP Cloud Application Progra
 - **External OData V4 mashup (Northwind)**: zero-dependency `fetch` client (`EMS/srv/lib/northwind.js`) exposes a read-only `externalEmployees()` directory (`Manager`/`HRAdmin`) and `HRAdmin` `importNorthwindEmployee` workflow with duplicate checks, synthetic `@example.com` email fallback, `NORTHWIND_MOCK=true` offline test mode, and explicit `502` errors when live Northwind is unreachable.
 - **Zero-extra-dependency testing**: `node:test` covering pure utils, CSV formula escaping, sweep-line conflicts, Northwind client, dynamic BTP role/scope parity, Fiori descriptor checks, live HTTP/OData V4 + domain event integration tests, and spawned stdio MCP tests.
 
-See [`docs/architecture.md`](./docs/architecture.md) for the BTP reference architecture diagram and design trade-offs.
+See [`docs/architecture.md`](./docs/architecture.md) for the BTP reference architecture diagram and [`docs/interview-guide.md`](./docs/interview-guide.md) for interview talking points mapped directly to code.
 
 ## Architecture (`EMS`)
 

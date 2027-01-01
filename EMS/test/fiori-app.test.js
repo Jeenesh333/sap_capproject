@@ -28,13 +28,15 @@ describe('EMS Fiori Elements V4 app', () => {
     assert.equal(manifest['sap.ui5'].flexEnabled, true);
 
     const targets = manifest['sap.ui5'].routing.targets;
-    assert.equal(targets.EmployeesList.name, 'sap.fe.templates.ListReport');
-    assert.equal(targets.EmployeesList.options.settings.contextPath, '/Employees');
-    assert.equal(targets.EmployeesList.options.settings.entitySet, undefined);
-    assert.equal(targets.EmployeesList.options.settings.variantManagement, 'Page');
-    assert.equal(targets.EmployeesObjectPage.name, 'sap.fe.templates.ObjectPage');
-    assert.equal(targets.EmployeesObjectPage.options.settings.contextPath, '/Employees');
-    assert.equal(targets.EmployeesObjectPage.options.settings.entitySet, undefined);
+    for (const entity of ['Employees', 'Departments', 'LeaveRequests', 'PerformanceReviews']) {
+      assert.equal(targets[`${entity}List`].name, 'sap.fe.templates.ListReport');
+      assert.equal(targets[`${entity}List`].options.settings.contextPath, `/${entity}`);
+      assert.equal(targets[`${entity}List`].options.settings.entitySet, undefined);
+      assert.equal(targets[`${entity}List`].options.settings.variantManagement, 'Page');
+      assert.equal(targets[`${entity}ObjectPage`].name, 'sap.fe.templates.ObjectPage');
+      assert.equal(targets[`${entity}ObjectPage`].options.settings.contextPath, `/${entity}`);
+      assert.equal(targets[`${entity}ObjectPage`].options.settings.entitySet, undefined);
+    }
 
     const appI18n = parseProperties(path.join(WEBAPP, 'i18n', 'i18n.properties'));
     for (const match of JSON.stringify(manifest).matchAll(/\{\{([^}]+)\}\}/g)) {
@@ -53,6 +55,11 @@ describe('EMS Fiori Elements V4 app', () => {
     assert.match(indexHtml, /ems\.employees/);
     assert.match(indexHtml, /LocalStorageConnector/);
     assert.match(indexHtml, /data-sap-ui-xx-componentPreload="off"/);
+
+    const launchpad = fs.readFileSync(path.join(EMS_ROOT, 'app', 'launchpad.html'), 'utf8');
+    assert.match(launchpad, /#\/Departments/);
+    assert.match(launchpad, /#\/LeaveRequests/);
+    assert.match(launchpad, /#\/PerformanceReviews/);
   });
 
   it('resolves every {i18n>...} token and emits exact EDMX V4 bindings', async () => {
@@ -88,12 +95,25 @@ describe('EMS Fiori Elements V4 app', () => {
         `missing OperationAvailable for LeaveRequests.${action}`
       );
     }
+    assert.match(
+      edmx,
+      /<Annotations Target="EmployeeService\.submit\(EmployeeService\.PerformanceReviews\)">\s*(?:<Annotation[^>]*\/>\s*)*<Annotation Term="Core\.OperationAvailable" Path="in\/isDraftAction"\/>/,
+      'missing OperationAvailable for PerformanceReviews.submit'
+    );
+    assert.match(
+      edmx,
+      /<Annotations Target="EmployeeService\.complete\(EmployeeService\.PerformanceReviews\)">\s*(?:<Annotation[^>]*\/>\s*)*<Annotation Term="Core\.OperationAvailable" Path="in\/isSubmittedAction"\/>/,
+      'missing OperationAvailable for PerformanceReviews.complete'
+    );
 
     for (const target of [
       'EmployeeService.Employees/statusCriticality',
       'EmployeeService.Employees/isActiveForAction',
       'EmployeeService.LeaveRequests/statusCriticality',
       'EmployeeService.LeaveRequests/isPendingAction',
+      'EmployeeService.PerformanceReviews/statusCriticality',
+      'EmployeeService.PerformanceReviews/isDraftAction',
+      'EmployeeService.PerformanceReviews/isSubmittedAction',
     ]) {
       assert.match(
         edmx,
@@ -116,6 +136,7 @@ describe('EMS Fiori Elements V4 app', () => {
       'EmployeeService.Employees/salary',
       'EmployeeService.LeaveRequests/status',
       'EmployeeService.SalaryHistory/changedBy',
+      'EmployeeService.PerformanceReviews/period',
     ]) {
       assert.match(
         edmx,

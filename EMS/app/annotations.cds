@@ -328,3 +328,61 @@ annotate EmployeeService.SalaryHistory with @(
     ]
   }
 );
+
+annotate EmployeeService.PerformanceReviews with {
+  statusCriticality @UI.Hidden;
+  isDraftAction     @UI.Hidden;
+  isSubmittedAction @UI.Hidden;
+  employee          @title : '{i18n>labelEmployee}';
+  reviewer          @title : '{i18n>labelReviewer}';
+  period            @title : '{i18n>labelPeriod}';
+  rating            @title : '{i18n>labelRating}';
+  summary           @title : '{i18n>labelSummary}';
+  goals             @title : '{i18n>labelGoals}';
+  status            @title : '{i18n>labelStatus}';
+};
+
+annotate EmployeeService.PerformanceReviews with @(
+  title : '{i18n>reviewsTitle}',
+  UI    : {
+    HeaderInfo : {
+      TypeName       : '{i18n>reviewType}',
+      TypeNamePlural : '{i18n>reviewsTitle}',
+      Title          : { Value : period },
+      Description    : { Value : employee.fullName }
+    },
+    SelectionFields : [status, period, employee_ID],
+    LineItem : [
+      { Value : period,            Label : '{i18n>labelPeriod}' },
+      { Value : employee.fullName, Label : '{i18n>labelEmployee}' },
+      { Value : reviewer.fullName, Label : '{i18n>labelReviewer}' },
+      { Value : rating,            Label : '{i18n>labelRating}' },
+      { Value : status,            Label : '{i18n>labelStatus}', Criticality : statusCriticality, CriticalityRepresentation : #WithIcon },
+      { $Type : 'UI.DataFieldForAction', Action : 'EmployeeService.submit',   Label : '{i18n>actionSubmit}',   Criticality : #Positive },
+      { $Type : 'UI.DataFieldForAction', Action : 'EmployeeService.complete', Label : '{i18n>actionComplete}', Criticality : #Positive }
+    ],
+    Identification : [
+      { $Type : 'UI.DataFieldForAction', Action : 'EmployeeService.submit',   Label : '{i18n>actionSubmit}',   Criticality : #Positive },
+      { $Type : 'UI.DataFieldForAction', Action : 'EmployeeService.complete', Label : '{i18n>actionComplete}', Criticality : #Positive }
+    ],
+    Facets : [
+      {
+        $Type  : 'UI.ReferenceFacet',
+        ID     : 'ReviewDetails',
+        Label  : '{i18n>labelReviewDetails}',
+        Target : '@UI.FieldGroup#ReviewDetails'
+      }
+    ],
+    FieldGroup #ReviewDetails : {
+      Data : [
+        { Value : employee_ID, Label : '{i18n>labelEmployee}' },
+        { Value : reviewer_ID, Label : '{i18n>labelReviewer}' },
+        { Value : period,      Label : '{i18n>labelPeriod}' },
+        { Value : rating,      Label : '{i18n>labelRating}' },
+        { Value : status,      Label : '{i18n>labelStatus}', Criticality : statusCriticality },
+        { Value : summary,     Label : '{i18n>labelSummary}' },
+        { Value : goals,       Label : '{i18n>labelGoals}' }
+      ]
+    }
+  }
+);

@@ -11,6 +11,8 @@ const {
 } = require('./lib/utils');
 const { toCsv } = require('./lib/csv');
 const { findLeaveConflicts } = require('./lib/conflicts');
+const { wouldCreateCycle, buildOrgTree } = require('./lib/org');
+const { REQUIRED_HEADERS, parseCsv } = require('./lib/csv-import');
 const {
   NorthwindError,
   buildSyntheticEmail,
@@ -20,13 +22,14 @@ const {
 
 module.exports = class EmployeeService extends cds.ApplicationService {
   async init() {
-    const { Departments, Employees, LeaveRequests } = this.entities;
+    const { Departments, Employees, LeaveRequests, PerformanceReviews } = this.entities;
     const {
       Departments: DbDepartments,
       Employees: DbEmployees,
       LeaveRequests: DbLeaveRequests,
       AuditLogs: DbAuditLogs,
       SalaryHistory: DbSalaryHistory,
+      PerformanceReviews: DbPerformanceReviews,
     } = cds.entities('ems');
 
     const recordAudit = (req, action, entityName, entityId, details) =>
@@ -107,6 +110,26 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         const dept = await SELECT.one.from(DbDepartments).columns('ID').where({ ID: data.department_ID });
         if (!dept) {
           return req.error(400, `Department ${data.department_ID} does not exist.`);
+        }
+      }
+
+      if (data.manager_ID) {
+        const empId = extractId(req.params[0]) || data.ID;
+        if (empId && data.manager_ID === empId) {
+          return req.error(400, 'An employee cannot manage themselves.');
+        }
+        const mgr = await SELECT.one.from(DbEmployees).columns('ID', 'status').where({ ID: data.manager_ID });
+        if (!mgr) {
+          return req.error(400, `Manager ${data.manager_ID} does not exist.`);
+        }
+        if (mgr.status === 'Terminated') {
+          return req.error(409, 'Cannot assign a terminated employee as manager.');
+        }
+        if (empId) {
+          const allEmps = await SELECT.from(DbEmployees).columns('ID', 'manager_ID');
+          if (wouldCreateCycle(allEmps, empId, data.manager_ID)) {
+            return req.error(409, 'Assigning this manager would create a reporting cycle.');
+          }
         }
       }
     });
@@ -394,12 +417,21 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         });
       }
 
+      const directReports = await SELECT.from(DbEmployees)
+        .columns('ID')
+        .where({ manager_ID: id, status: { '!=': 'Terminated' } });
+      if (directReports.length > 0) {
+        await UPDATE(DbEmployees)
+          .set({ manager_ID: current.manager_ID || null })
+          .where({ manager_ID: id, status: { '!=': 'Terminated' } });
+      }
+
       await recordAudit(
         req,
         'EMPLOYEE_TERMINATED',
         'Employees',
         id,
-        `Terminated ${current.employeeId} (auto-declined ${pendingLeaves.length} pending leave request(s))${reason ? `: ${reason}` : ''}`
+        `Terminated ${current.employeeId} (auto-declined ${pendingLeaves.length} pending leave(s), reassigned ${directReports.length} report(s))${reason ? `: ${reason}` : ''}`
       );
       return SELECT.one.from(Employees).where({ ID: id });
     });
@@ -675,6 +707,251 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         `Imported ${employeeId} (${remoteEmp.fullName}) from Northwind OData V4`
       );
       return SELECT.one.from(Employees).where({ ID: newId });
+    });
+
+    // Organization chart (depth-first hierarchy view)
+    this.on('orgChart', async () => {
+      const [employees, departments] = await Promise.all([
+        SELECT.from(DbEmployees).columns('ID', 'employeeId', 'firstName', 'lastName', 'role', 'status', 'department_ID', 'manager_ID'),
+        SELECT.from(DbDepartments).columns('ID', 'code', 'name'),
+      ]);
+      return buildOrgTree(employees, departments);
+    });
+
+    // Bulk CSV import (partial success, HRAdmin only)
+    this.on('importEmployeesCsv', async (req) => {
+      let parsed;
+      try {
+        parsed = parseCsv(req.data.csv);
+      } catch (err) {
+        return req.error(400, err.message);
+      }
+
+      const missingHeaders = REQUIRED_HEADERS.filter((h) => !parsed.headers.includes(h));
+      if (missingHeaders.length > 0) {
+        return req.error(400, `Missing required CSV header(s): ${missingHeaders.join(', ')}`);
+      }
+
+      const [existingEmps, departments] = await Promise.all([
+        SELECT.from(DbEmployees).columns('employeeId', 'email'),
+        SELECT.from(DbDepartments).columns('ID', 'code'),
+      ]);
+      const seenIds = new Set(existingEmps.map((e) => String(e.employeeId || '').toUpperCase()));
+      const seenEmails = new Set(existingEmps.map((e) => String(e.email || '').toLowerCase()));
+      const deptByCode = new Map(departments.map((d) => [String(d.code || '').toUpperCase(), d.ID]));
+
+      const errors = [];
+      let importedCount = 0;
+
+      for (const { rowNumber, columnCount, data } of parsed.rows) {
+        const employeeId = data.employeeId || '';
+        const firstName = data.firstName || '';
+        const lastName = data.lastName || '';
+        const email = (data.email || '').toLowerCase();
+        const role = data.role || '';
+        const hireDate = data.hireDate || '';
+        const deptCode = (data.departmentCode || '').toUpperCase();
+        const salaryNum = Number(data.salary);
+        const roundedSalary = Number.isFinite(salaryNum) ? round2(salaryNum) : NaN;
+
+        const fail = (message) => errors.push({ row: rowNumber, employeeId: employeeId.slice(0, 40), message: message.slice(0, 200) });
+
+        if (columnCount !== parsed.headers.length) {
+          fail(`Expected ${parsed.headers.length} columns but found ${columnCount}.`);
+          continue;
+        }
+
+        if (!employeeId || employeeId.length > 16) { fail('employeeId is required (max 16 chars).'); continue; }
+        if (!firstName || firstName.length > 60) { fail('firstName is required (max 60 chars).'); continue; }
+        if (!lastName || lastName.length > 60) { fail('lastName is required (max 60 chars).'); continue; }
+        if (!role || role.length > 80) { fail('role is required (max 80 chars).'); continue; }
+        if (email.length > 120 || !isValidEmail(email)) { fail('Valid email (max 120 chars) is required.'); continue; }
+        if (!parseIsoDate(hireDate)) { fail('hireDate must use YYYY-MM-DD format.'); continue; }
+        if (!Number.isFinite(roundedSalary) || roundedSalary <= 0 || roundedSalary > 99999999.99) {
+          fail('salary must be between 0.01 and 99999999.99.');
+          continue;
+        }
+        const departmentId = deptCode ? deptByCode.get(deptCode) : null;
+        if (deptCode && !departmentId) { fail(`Unknown departmentCode: ${deptCode}.`); continue; }
+        if (seenIds.has(employeeId.toUpperCase())) { fail(`Duplicate employeeId: ${employeeId}.`); continue; }
+        if (seenEmails.has(email)) { fail(`Duplicate email: ${email}.`); continue; }
+
+        try {
+          await INSERT.into(DbEmployees).entries({
+            ID: cds.utils.uuid(),
+            employeeId,
+            firstName,
+            lastName,
+            email,
+            role,
+            status: 'Active',
+            hireDate,
+            salary: roundedSalary,
+            currency_code: 'USD',
+            department_ID: departmentId || null,
+          });
+          seenIds.add(employeeId.toUpperCase());
+          seenEmails.add(email);
+          importedCount++;
+        } catch {
+          fail('Database insert failed.');
+        }
+      }
+
+      if (importedCount > 0) {
+        await recordAudit(
+          req,
+          'BULK_IMPORTED',
+          'Employees',
+          'BULK_CSV',
+          `Bulk CSV imported ${importedCount}/${parsed.rows.length} employee(s) (${errors.length} skipped)`
+        );
+      }
+
+      return {
+        totalRows: parsed.rows.length,
+        importedCount,
+        skippedCount: errors.length,
+        errors,
+      };
+    });
+
+    // PerformanceReviews (draft-enabled) validation & workflow
+    const validateReviewDraftFields = (req) => {
+      const data = req.data;
+      if (data.period !== undefined && data.period !== null && !String(data.period).trim()) {
+        return req.error(400, 'Review period cannot be empty.');
+      }
+      if (data.rating !== undefined && data.rating !== null) {
+        const rating = Number(data.rating);
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+          return req.error(400, 'Rating must be an integer between 1 and 5.');
+        }
+      }
+      if (data.status !== undefined && data.status !== null && data.status !== 'Draft') {
+        return req.error(400, 'Use submit or complete actions to change review status.');
+      }
+    };
+
+    this.before(['CREATE', 'UPDATE'], PerformanceReviews.drafts, validateReviewDraftFields);
+
+    this.before('EDIT', PerformanceReviews, async (req) => {
+      const id = extractId(req.params[0]) || req.data.ID;
+      const existing = await SELECT.one.from(DbPerformanceReviews).columns('ID', 'status').where({ ID: id });
+      if (existing && existing.status !== 'Draft') {
+        return req.error(409, `Cannot edit a ${existing.status.toLowerCase()} performance review.`);
+      }
+    });
+
+    this.before(['CREATE', 'UPDATE'], PerformanceReviews, async (req) => {
+      const invalid = validateReviewDraftFields(req);
+      if (invalid) return invalid;
+      if (req.event === 'UPDATE') {
+        const id = extractId(req.params[0]) || req.data.ID;
+        const existing = await SELECT.one.from(DbPerformanceReviews).columns('ID', 'status').where({ ID: id });
+        if (existing && existing.status !== 'Draft') {
+          return req.error(409, `Cannot modify a ${existing.status.toLowerCase()} performance review.`);
+        }
+      }
+    });
+
+    this.before('DELETE', PerformanceReviews, async (req) => {
+      const id = extractId(req.params[0]) || req.data.ID;
+      const existing = await SELECT.one.from(DbPerformanceReviews).columns('ID', 'status').where({ ID: id });
+      if (existing && existing.status !== 'Draft') {
+        return req.error(409, `Cannot delete a ${existing.status.toLowerCase()} performance review.`);
+      }
+    });
+
+    this.before('SAVE', PerformanceReviews, async (req) => {
+      const data = req.data;
+      const id = extractId(req.params[0]) || data.ID;
+      if (id) {
+        const existing = await SELECT.one.from(DbPerformanceReviews).columns('ID', 'status').where({ ID: id });
+        if (existing && existing.status !== 'Draft') {
+          return req.error(409, `Cannot modify a ${existing.status.toLowerCase()} performance review.`);
+        }
+      }
+      if (data.status !== undefined && data.status !== null && data.status !== 'Draft') {
+        return req.error(400, 'Use submit or complete actions to change review status.');
+      }
+      if (!data.employee_ID) return req.error(400, 'Employee is required.');
+      if (!data.reviewer_ID) return req.error(400, 'Reviewer is required.');
+      if (!data.period || !String(data.period).trim()) return req.error(400, 'Review period is required.');
+      if (data.rating !== undefined && data.rating !== null) {
+        const rating = Number(data.rating);
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+          return req.error(400, 'Rating must be an integer between 1 and 5.');
+        }
+      }
+      if (data.employee_ID === data.reviewer_ID) {
+        return req.error(400, 'Reviewer must be different from the employee being reviewed.');
+      }
+      const [emp, rev] = await Promise.all([
+        SELECT.one.from(DbEmployees).columns('ID').where({ ID: data.employee_ID }),
+        SELECT.one.from(DbEmployees).columns('ID').where({ ID: data.reviewer_ID }),
+      ]);
+      if (!emp) return req.error(400, `Employee ${data.employee_ID} does not exist.`);
+      if (!rev) return req.error(400, `Reviewer ${data.reviewer_ID} does not exist.`);
+    });
+
+    this.on('submit', PerformanceReviews.drafts, (req) =>
+      req.error(409, 'Activate the draft before submitting.')
+    );
+    this.on('complete', PerformanceReviews.drafts, (req) =>
+      req.error(409, 'Activate the draft before completing.')
+    );
+
+    this.on('submit', PerformanceReviews, async (req) => {
+      const id = extractId(req.params[0]);
+      const current = await SELECT.one.from(DbPerformanceReviews).where({ ID: id });
+      if (!current) return req.error(404, 'Performance review not found.');
+      if (current.status !== 'Draft') {
+        return req.error(409, `Review is already ${current.status}.`);
+      }
+      const rating = Number(current.rating);
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        return req.error(400, 'A rating between 1 and 5 is required before submitting.');
+      }
+      if (!String(current.summary || '').trim()) {
+        return req.error(400, 'A review summary is required before submitting.');
+      }
+
+      const affected = await UPDATE(DbPerformanceReviews)
+        .set({ status: 'Submitted' })
+        .where({ ID: id, status: 'Draft' });
+      if (!affected) return req.error(409, 'Review status changed concurrently; please retry.');
+
+      await recordAudit(req, 'REVIEW_SUBMITTED', 'PerformanceReviews', id, `Submitted ${current.period} review (rating ${rating})`);
+      const updated = await SELECT.one.from(PerformanceReviews).where({ ID: id });
+      return updated ? { ...updated, IsActiveEntity: true } : updated;
+    });
+
+    this.on('complete', PerformanceReviews, async (req) => {
+      const id = extractId(req.params[0]);
+      const current = await SELECT.one.from(DbPerformanceReviews).where({ ID: id });
+      if (!current) return req.error(404, 'Performance review not found.');
+      if (current.status !== 'Submitted') {
+        return req.error(409, 'Only Submitted reviews can be completed.');
+      }
+
+      const affected = await UPDATE(DbPerformanceReviews)
+        .set({ status: 'Completed' })
+        .where({ ID: id, status: 'Submitted' });
+      if (!affected) return req.error(409, 'Review status changed concurrently; please retry.');
+
+      const emp = await SELECT.one.from(DbEmployees).columns('employeeId').where({ ID: current.employee_ID });
+      await recordAudit(req, 'REVIEW_COMPLETED', 'PerformanceReviews', id, `Completed ${current.period} review for ${emp?.employeeId || current.employee_ID}`);
+      const payload = {
+        reviewId: id,
+        employeeId: emp?.employeeId || null,
+        period: current.period,
+        rating: current.rating,
+        actor: req.user?.id || 'anonymous',
+      };
+      req.on('succeeded', () => this.emit('ReviewCompleted', payload));
+      const updated = await SELECT.one.from(PerformanceReviews).where({ ID: id });
+      return updated ? { ...updated, IsActiveEntity: true } : updated;
     });
 
     await super.init();

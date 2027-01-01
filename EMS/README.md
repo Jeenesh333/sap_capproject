@@ -10,7 +10,8 @@ An Employee Management System reference built with **SAP Cloud Application Progr
 EMS/
 ├── _i18n/i18n.properties        # Service & Fiori action i18n labels
 ├── app/
-│   ├── index.html               # Zero-dependency interactive EMS web dashboard
+│   ├── launchpad.html           # SAP Horizon-style Portal Launchpad tile hub
+│   ├── index.html               # Zero-dependency EMS Operations Portal (SVG charts, Drafts, pagination, bulk CSV)
 │   ├── annotations.cds          # Fiori Elements annotations (Criticality, ValueList, actions, Object Page)
 │   └── employees/webapp/        # Runnable Fiori Elements V4 app (index.html, manifest.json, Component.js, i18n)
 ├── db/
@@ -25,6 +26,8 @@ EMS/
 │   ├── lib/
 │   │   ├── utils.js             # Shared date, math, email & ID helpers
 │   │   ├── csv.js               # RFC 4180 CSV encoder with formula neutralization
+│   │   ├── csv-import.js        # RFC 4180 CSV parser for bulk employee import
+│   │   ├── org.js               # Org hierarchy cycle detection & depth-first tree builder
 │   │   ├── conflicts.js         # Sweep-line department leave conflict detector
 │   │   └── northwind.js         # Zero-dep Northwind OData V4 client (fetch + timeout + mock flag)
 │   ├── server.js                # /health/ready DB probe & X-Correlation-ID middleware
@@ -32,6 +35,8 @@ EMS/
 │   └── ems-service.js           # Validation, lifecycle, workflow, events, audit & analytics handlers
 ├── test/
 │   ├── lib.test.js              # Unit tests for utils.js & csv.js
+│   ├── csv-import.test.js       # Unit tests for RFC 4180 CSV parser
+│   ├── org.test.js              # Unit tests for cycle detection & org tree builder
 │   ├── conflicts.test.js        # Unit tests for conflicts.js
 │   ├── northwind.test.js        # Unit tests for northwind.js (mapping, 404, 502, timeout)
 │   ├── btp-config.test.js       # Dynamic CDS role parity checks for xs-security.json & mta.yaml
@@ -91,7 +96,9 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:4004` to use the custom web dashboard, or open `http://localhost:4004/employees/webapp/index.html` for the **SAP Fiori Elements V4** List Report + Object Page app (requires internet access to load SAPUI5 `1.120.21` from `ui5.sap.com`; if your browser doesn't prompt on XHR `$metadata`, visit `http://localhost:4004/api/ems/$metadata` once first and sign in with `hr` / `hr`).
+Open `http://localhost:4004` to use the EMS Operations Portal, `http://localhost:4004/launchpad.html` for the **Portal Launchpad** tile hub, or `http://localhost:4004/employees/webapp/index.html` for the **SAP Fiori Elements V4** multi-entity app (`Employees`, `Departments`, `LeaveRequests`, draft-enabled `PerformanceReviews`). Note that Fiori Elements requires internet access to load SAPUI5 `1.120.21` from `ui5.sap.com`; if your browser doesn't prompt on XHR `$metadata`, visit `http://localhost:4004/api/ems/$metadata` once first and sign in with `hr` / `hr`.
+
+> **ETag concurrency:** `Departments`, `Employees`, and `LeaveRequests` enforce `@odata.etag` on `modifiedAt`. Pass `If-Match: "<etag>"` (from the `ETag` response header or `@odata.etag` field) on `PATCH`, `DELETE`, and bound actions (`428` if missing, `412` if stale). See [`docs/interview-guide.md`](../docs/interview-guide.md) for trade-offs.
 
 ## Scripts
 
@@ -120,14 +127,16 @@ curl -u manager:manager "http://localhost:4004/api/ems/departmentSummary()"
 # Upcoming approved leaves (next 30 days)
 curl -u manager:manager "http://localhost:4004/api/ems/upcomingLeaves(daysAhead=30)"
 
-# Transfer employee (HRAdmin)
+# Transfer employee (HRAdmin; pass ETag from GET response header or @odata.etag)
 curl -u hr:hr -X POST "http://localhost:4004/api/ems/Employees(22222222-2222-4222-8222-222222222202)/EmployeeService.transfer" \
   -H "Content-Type: application/json" \
+  -H 'If-Match: "<etag>"' \
   -d '{"newDepartment":"11111111-1111-4111-8111-111111111103","reason":"Rotation"}'
 
-# Terminate employee (HRAdmin; auto-declines open pending leaves)
+# Terminate employee (HRAdmin; auto-declines open pending leaves & reassigns direct reports)
 curl -u hr:hr -X POST "http://localhost:4004/api/ems/Employees(22222222-2222-4222-8222-222222222205)/EmployeeService.terminate" \
   -H "Content-Type: application/json" \
+  -H 'If-Match: "<etag>"' \
   -d '{"reason":"Contract completed"}'
 
 # Read audit logs (HRAdmin)

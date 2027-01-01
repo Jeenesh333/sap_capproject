@@ -21,6 +21,12 @@ type LeaveStatus : String(16) enum {
   Cancelled;
 } default 'Pending';
 
+type ReviewStatus : String(16) enum {
+  Draft;
+  Submitted;
+  Completed;
+} default 'Draft';
+
 @assert.unique: { code: [code] }
 entity Departments : cuid, managed {
   code       : String(10) @mandatory;
@@ -48,8 +54,13 @@ entity Employees : cuid, managed {
   salary        : Decimal(10, 2) @mandatory;
   currency      : Currency default 'USD';
   department    : Association to Departments;
+  manager       : Association to Employees;
+  directReports : Association to many Employees
+                    on directReports.manager = $self;
   leaveRequests : Composition of many LeaveRequests
                     on leaveRequests.employee = $self;
+  reviews       : Association to many PerformanceReviews
+                    on reviews.employee = $self;
 }
 
 entity LeaveRequests : cuid, managed {
@@ -81,4 +92,14 @@ entity SalaryHistory : cuid {
   newSalary      : Decimal(10, 2) @mandatory;
   changePct      : Decimal(6, 2) @mandatory;
   changedBy      : String(100) @mandatory;
+}
+
+entity PerformanceReviews : cuid, managed {
+  employee : Association to Employees @mandatory;
+  reviewer : Association to Employees @mandatory;
+  period   : String(16) @mandatory;
+  rating   : Integer;
+  summary  : String(1000);
+  goals    : String(1000);
+  status   : ReviewStatus;
 }

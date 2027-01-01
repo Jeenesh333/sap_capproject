@@ -456,6 +456,64 @@
       font-size: 0.875rem;
     }
 
+    .status-error-text {
+      color: var(--danger);
+      font-weight: 500;
+    }
+
+    .pagination-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.875rem;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1rem;
+      margin-block-end: 1rem;
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+
+    .chart-card h3 {
+      margin: 0 0 0.75rem;
+      font-size: 0.95rem;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-block-start: 0.5rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .org-depth {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .import-summary {
+      margin-block-start: 0.75rem;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.84rem;
+    }
+
     footer {
       max-inline-size: 1200px;
       margin: 0 auto;
@@ -514,6 +572,9 @@
         <button type="button" role="tab" id="tab-employees" aria-selected="true" data-panel="panel-employees">Employees</button>
         <button type="button" role="tab" id="tab-departments" aria-selected="false" data-panel="panel-departments" tabindex="-1">Departments</button>
         <button type="button" role="tab" id="tab-leaves" aria-selected="false" data-panel="panel-leaves" tabindex="-1">Leave Requests</button>
+        <button type="button" role="tab" id="tab-org" aria-selected="false" data-panel="panel-org" tabindex="-1">Org Chart</button>
+        <button type="button" role="tab" id="tab-reviews" aria-selected="false" data-panel="panel-reviews" tabindex="-1">Performance Reviews</button>
+        <button type="button" role="tab" id="tab-analytics" aria-selected="false" data-panel="panel-analytics" tabindex="-1">Analytics &amp; Conflicts</button>
         <button type="button" role="tab" id="tab-external" aria-selected="false" data-panel="panel-external" tabindex="-1">External Directory</button>
         <button type="button" role="tab" id="tab-salary-history" aria-selected="false" data-panel="panel-salary-history" tabindex="-1">Salary History</button>
         <button type="button" role="tab" id="tab-audit" aria-selected="false" data-panel="panel-audit" tabindex="-1">Audit Logs</button>
@@ -525,6 +586,7 @@
             <h2>Employees</h2>
             <div class="actions-row">
               <button type="button" class="btn" id="export-csv-btn">Export CSV</button>
+              <button type="button" class="btn" id="bulk-import-btn">Bulk Import CSV</button>
               <button type="button" class="btn btn-primary" id="new-employee-btn">+ New Employee</button>
             </div>
           </div>
@@ -567,6 +629,19 @@
               </thead>
               <tbody id="employees-tbody"></tbody>
             </table>
+          </div>
+          <div class="pagination-bar" aria-label="Employees pagination">
+            <span id="emp-page-info" class="muted">Showing 0 of 0</span>
+            <div class="actions-row">
+              <label for="emp-page-size" class="muted">Rows:</label>
+              <select id="emp-page-size">
+                <option value="5">5</option>
+                <option value="10" selected>10</option>
+                <option value="25">25</option>
+              </select>
+              <button type="button" class="btn btn-sm" id="emp-prev-btn">Prev</button>
+              <button type="button" class="btn btn-sm" id="emp-next-btn">Next</button>
+            </div>
           </div>
         </div>
       </section>
@@ -632,6 +707,113 @@
                 </tr>
               </thead>
               <tbody id="leaves-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section role="tabpanel" id="panel-org" aria-labelledby="tab-org" hidden>
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>Organization Hierarchy</h2>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="org-caption" class="table-wrapper">
+            <table>
+              <caption id="org-caption">Depth-first reporting structure computed by orgChart() with cycle protection</caption>
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>ID</th>
+                  <th>Role</th>
+                  <th>Department</th>
+                  <th>Manager</th>
+                  <th>Direct / Total</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="org-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section role="tabpanel" id="panel-reviews" aria-labelledby="tab-reviews" hidden>
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>Performance Reviews (CAP Draft-Enabled)</h2>
+            <div class="actions-row">
+              <button type="button" class="btn btn-primary" id="new-review-btn">+ New Draft Review</button>
+            </div>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="reviews-caption" class="table-wrapper">
+            <table>
+              <caption id="reviews-caption">Reviews supporting CAP @odata.draft.enabled workflow: Draft → Submitted → Completed</caption>
+              <thead>
+                <tr>
+                  <th>Period</th>
+                  <th>Employee</th>
+                  <th>Reviewer</th>
+                  <th>Rating</th>
+                  <th>Status</th>
+                  <th>Summary</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="reviews-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section role="tabpanel" id="panel-analytics" aria-labelledby="tab-analytics" hidden>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>Department Payroll vs Budget</h3>
+            <div id="chart-budget"></div>
+          </div>
+          <div class="chart-card">
+            <h3>Employee Status Breakdown</h3>
+            <div id="chart-status"></div>
+            <div id="chart-status-legend" class="chart-legend"></div>
+          </div>
+        </div>
+        <div class="panel-card" style="margin-block-end: 1rem;">
+          <div class="panel-toolbar">
+            <h2>Department Leave Conflicts (Next 60 Days)</h2>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="conflicts-caption" class="table-wrapper">
+            <table>
+              <caption id="conflicts-caption">Overlapping Pending/Approved leave windows flagged by sweep-line analyzer</caption>
+              <thead>
+                <tr>
+                  <th>Department</th>
+                  <th>Window</th>
+                  <th>Overlap Days</th>
+                  <th>Employees</th>
+                  <th>Severity</th>
+                </tr>
+              </thead>
+              <tbody id="conflicts-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>Upcoming Approved Leaves (Next 60 Days)</h2>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="upcoming-caption" class="table-wrapper">
+            <table>
+              <caption id="upcoming-caption">Approved employee absences overlapping the next 60 days</caption>
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Department</th>
+                  <th>Type</th>
+                  <th>Dates</th>
+                  <th>Days</th>
+                </tr>
+              </thead>
+              <tbody id="upcoming-tbody"></tbody>
             </table>
           </div>
         </div>
@@ -718,6 +900,7 @@
   </main>
 
   <footer>
+    <a href="/launchpad.html">Portal Launchpad</a> ·
     API root: <a href="/api/ems/$metadata">/api/ems/$metadata</a> ·
     <a href="/employees/webapp/index.html">Fiori Elements V4 App</a> ·
     Built with SAP CAP v9, SQLite, and zero frontend dependencies.
@@ -852,7 +1035,7 @@
       </div>
       <div class="form-group">
         <label for="import-salary">Salary (USD) *</label>
-        <input id="import-salary" type="number" step="0.01" min="1" required placeholder="85000">
+        <input id="import-salary" type="number" step="0.01" min="0.01" required placeholder="85000">
       </div>
       <div class="form-group">
         <label for="import-email">Email (optional — defaults to synthetic @example.com)</label>
@@ -865,14 +1048,79 @@
     </form>
   </dialog>
 
+  <dialog id="bulk-import-dialog" closedby="any" aria-labelledby="bulk-import-title">
+    <form id="bulk-import-form">
+      <h3 id="bulk-import-title">Bulk Import Employees (CSV)</h3>
+      <p class="muted">Partial-success RFC 4180 import. Required headers: <code>employeeId,firstName,lastName,email,role,hireDate,salary,departmentCode</code>.</p>
+      <div class="form-group">
+        <label for="bulk-csv-file">Upload .csv file</label>
+        <input id="bulk-csv-file" type="file" accept=".csv,text/csv">
+      </div>
+      <div class="form-group">
+        <label for="bulk-csv-text">Or paste CSV rows *</label>
+        <textarea id="bulk-csv-text" rows="6" placeholder="employeeId,firstName,lastName,email,role,hireDate,salary,departmentCode"></textarea>
+      </div>
+      <div id="bulk-import-result" class="import-summary" hidden></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="bulk-template-btn">Download Template</button>
+        <button type="button" class="btn" data-close-dialog="bulk-import-dialog">Close</button>
+        <button type="submit" class="btn btn-primary">Import Batch</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="review-dialog" closedby="any" aria-labelledby="review-dialog-title">
+    <form id="review-form">
+      <h3 id="review-dialog-title">Draft Performance Review</h3>
+      <input type="hidden" id="review-id">
+      <div class="form-group">
+        <label for="review-emp">Employee *</label>
+        <select id="review-emp" required></select>
+      </div>
+      <div class="form-group">
+        <label for="review-reviewer">Reviewer *</label>
+        <select id="review-reviewer" required></select>
+      </div>
+      <div class="form-group">
+        <label for="review-period">Period *</label>
+        <input id="review-period" required maxlength="16" placeholder="2026-Q4">
+      </div>
+      <div class="form-group">
+        <label for="review-rating">Rating (1–5)</label>
+        <input id="review-rating" type="number" min="1" max="5" step="1">
+      </div>
+      <div class="form-group">
+        <label for="review-summary">Summary</label>
+        <textarea id="review-summary" rows="3" maxlength="1000"></textarea>
+      </div>
+      <div class="form-group">
+        <label for="review-goals">Goals</label>
+        <textarea id="review-goals" rows="2" maxlength="1000"></textarea>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog="review-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="review-save-btn">Save Draft</button>
+        <button type="button" class="btn btn-primary" id="review-activate-btn" hidden>Activate Draft</button>
+      </div>
+    </form>
+  </dialog>
+
   <script>
     const API_BASE = '/api/ems';
     const state = {
       user: 'hr',
       departments: [],
       employees: [],
+      employeeCount: 0,
+      empSkip: 0,
+      empPageSize: 10,
+      allEmployees: [],
       leaves: [],
       summary: [],
+      orgNodes: [],
+      reviews: [],
+      conflicts: [],
+      upcoming: [],
       external: [],
       externalLoaded: false,
     };
@@ -911,8 +1159,8 @@
       return { Authorization: `Basic ${token}` };
     }
 
-    async function api(method, path, body) {
-      const headers = { ...authHeader() };
+    async function api(method, path, body, extraHeaders) {
+      const headers = { ...authHeader(), ...(extraHeaders || {}) };
       if (body !== undefined) headers['Content-Type'] = 'application/json';
       const res = await fetch(`${API_BASE}${path}`, {
         method,
@@ -988,13 +1236,25 @@
       if (currentImportDept && state.departments.some((d) => d.ID === currentImportDept)) {
         $('import-dept').value = currentImportDept;
       }
-      const activeEmps = state.employees.filter((e) => e.status !== 'Terminated');
+      const empListForSelects = state.allEmployees.length ? state.allEmployees : state.employees;
+      const activeEmps = empListForSelects.filter((e) => e.status !== 'Terminated');
       $('leave-emp').replaceChildren(...activeEmps.map((e) => {
         const opt = document.createElement('option');
         opt.value = e.ID;
         opt.textContent = `${e.employeeId} — ${e.fullName || e.lastName}`;
         return opt;
       }));
+
+      for (const revSel of [$('review-emp'), $('review-reviewer')]) {
+        const prevVal = revSel.value;
+        revSel.replaceChildren(...activeEmps.map((e) => {
+          const opt = document.createElement('option');
+          opt.value = e.ID;
+          opt.textContent = `${e.employeeId} — ${e.fullName || e.lastName}`;
+          return opt;
+        }));
+        if (prevVal && activeEmps.some((e) => e.ID === prevVal)) revSel.value = prevVal;
+      }
 
       const currentDeptFilter = $('emp-dept-filter').value;
       const allOpt = document.createElement('option');
@@ -1012,35 +1272,28 @@
       $('emp-dept-filter').value = currentDeptFilter;
 
       const currentBalanceEmp = $('balance-emp-select').value;
-      $('balance-emp-select').replaceChildren(...state.employees.map((e) => {
+      $('balance-emp-select').replaceChildren(...empListForSelects.map((e) => {
         const opt = document.createElement('option');
         opt.value = e.employeeId;
         opt.textContent = `${e.employeeId} — ${e.fullName || e.lastName}`;
         return opt;
       }));
-      if (currentBalanceEmp && state.employees.some((e) => e.employeeId === currentBalanceEmp)) {
+      if (currentBalanceEmp && empListForSelects.some((e) => e.employeeId === currentBalanceEmp)) {
         $('balance-emp-select').value = currentBalanceEmp;
       }
     }
 
     function renderEmployees() {
+      const start = state.employeeCount === 0 ? 0 : state.empSkip + 1;
+      const end = Math.min(state.empSkip + state.employees.length, state.employeeCount);
+      $('emp-page-info').textContent = `Showing ${start}–${end} of ${state.employeeCount}`;
+      $('emp-prev-btn').disabled = state.empSkip <= 0;
+      $('emp-next-btn').disabled = state.empSkip + state.empPageSize >= state.employeeCount;
+
       const tbody = $('employees-tbody');
       const deptName = new Map(state.departments.map((d) => [d.ID, d.name]));
       const canManage = state.user === 'hr';
-      const query = $('emp-search-input').value.trim().toLowerCase();
-      const deptFilter = $('emp-dept-filter').value;
-      const statusFilter = $('emp-status-filter').value;
-
-      const filtered = state.employees.filter((emp) => {
-        if (deptFilter && emp.department_ID !== deptFilter) return false;
-        if (statusFilter && emp.status !== statusFilter) return false;
-        if (!query) return true;
-        const haystack = [emp.employeeId, emp.fullName, emp.firstName, emp.lastName, emp.email, emp.role]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        return haystack.includes(query);
-      });
+      const filtered = state.employees;
 
       if (filtered.length === 0) {
         const tr = document.createElement('tr');
@@ -1124,7 +1377,7 @@
 
     function renderLeaves() {
       const tbody = $('leaves-tbody');
-      const empById = new Map(state.employees.map((e) => [e.ID, e]));
+      const empById = new Map((state.allEmployees.length ? state.allEmployees : state.employees).map((e) => [e.ID, e]));
       const canReview = state.user === 'hr' || state.user === 'manager';
 
       tbody.replaceChildren(...state.leaves.map((leave) => {
@@ -1186,7 +1439,7 @@
         tbody.replaceChildren(tr);
         return;
       }
-      const empById = new Map(state.employees.map((e) => [e.ID, e]));
+      const empById = new Map((state.allEmployees.length ? state.allEmployees : state.employees).map((e) => [e.ID, e]));
       tbody.replaceChildren(...rows.map((entry) => {
         const emp = empById.get(entry.employee_ID);
         const tr = document.createElement('tr');
@@ -1229,12 +1482,231 @@
       }));
     }
 
+    function renderOrg() {
+      const tbody = $('org-tbody');
+      if (!state.orgNodes.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 7;
+        td.className = 'muted';
+        td.textContent = 'No active employees in org hierarchy.';
+        tr.append(td);
+        tbody.replaceChildren(tr);
+        return;
+      }
+      tbody.replaceChildren(...state.orgNodes.map((n) => {
+        const tr = document.createElement('tr');
+        const nameTh = document.createElement('th');
+        const wrap = document.createElement('span');
+        wrap.className = 'org-depth';
+        wrap.style.paddingInlineStart = `${Number(n.depth || 0) * 1.25}rem`;
+        wrap.textContent = `${n.depth > 0 ? '└ ' : ''}${n.fullName}`;
+        nameTh.append(wrap);
+        tr.append(nameTh);
+        tr.append(makeCell(n.employeeId, 'ID'));
+        tr.append(makeCell(n.role, 'Role'));
+        tr.append(makeCell(n.departmentCode || '—', 'Department'));
+        tr.append(makeCell(n.managerName || 'Root', 'Manager'));
+        tr.append(makeCell(`${n.directReportCount} / ${n.totalTeamSize}`, 'Direct / Total'));
+        const statusTd = document.createElement('td');
+        statusTd.dataset.label = 'Status';
+        statusTd.append(makeBadge(n.status));
+        tr.append(statusTd);
+        return tr;
+      }));
+    }
+
+    function renderReviews() {
+      const tbody = $('reviews-tbody');
+      const empById = new Map((state.allEmployees.length ? state.allEmployees : state.employees).map((e) => [e.ID, e]));
+      const canEdit = state.user === 'hr' || state.user === 'manager';
+      const canComplete = state.user === 'hr';
+
+      if (!state.reviews.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 7;
+        td.className = 'muted';
+        td.textContent = 'No performance reviews found.';
+        tr.append(td);
+        tbody.replaceChildren(tr);
+        return;
+      }
+
+      tbody.replaceChildren(...state.reviews.map((rev) => {
+        const tr = document.createElement('tr');
+        const emp = empById.get(rev.employee_ID);
+        const reviewer = empById.get(rev.reviewer_ID);
+        const th = document.createElement('th');
+        th.textContent = rev.period || '—';
+        tr.append(th);
+        tr.append(makeCell(emp ? `${emp.employeeId} (${emp.fullName || emp.lastName})` : rev.employee_ID, 'Employee'));
+        tr.append(makeCell(reviewer ? `${reviewer.employeeId} (${reviewer.fullName || reviewer.lastName})` : rev.reviewer_ID, 'Reviewer'));
+        tr.append(makeCell(rev.rating ? `${rev.rating} / 5` : '—', 'Rating'));
+
+        const statusTd = document.createElement('td');
+        statusTd.dataset.label = 'Status';
+        const badge = document.createElement('span');
+        const label = rev.IsActiveEntity === false ? 'Unsaved Draft' : rev.status;
+        badge.className = `badge ${rev.status === 'Completed' ? 'badge-ok' : rev.status === 'Submitted' ? 'badge-warn' : 'badge-muted'}`;
+        badge.textContent = label;
+        statusTd.append(badge);
+        tr.append(statusTd);
+
+        tr.append(makeCell(rev.summary || '—', 'Summary'));
+
+        const actionsTd = document.createElement('td');
+        actionsTd.dataset.label = 'Actions';
+        const wrap = document.createElement('div');
+        wrap.className = 'actions-row';
+        if (canEdit && rev.IsActiveEntity === false) {
+          wrap.append(makeBtn('Edit Draft', '', () => openReviewDialog(rev)));
+          wrap.append(makeBtn('Activate', 'btn-primary', () => activateReviewDraft(rev.ID)));
+        } else if (canEdit && rev.status === 'Draft') {
+          wrap.append(makeBtn('Submit', 'btn-primary', () => reviewAction(rev.ID, 'submit')));
+        } else if (canComplete && rev.status === 'Submitted') {
+          wrap.append(makeBtn('Complete', 'btn-primary', () => reviewAction(rev.ID, 'complete')));
+        }
+        if (wrap.children.length) actionsTd.append(wrap);
+        else {
+          actionsTd.textContent = rev.status === 'Completed' ? 'Done' : 'View only';
+          actionsTd.className = 'muted';
+        }
+        tr.append(actionsTd);
+        return tr;
+      }));
+    }
+
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+      return el;
+    }
+
+    function renderAnalytics() {
+      const budgetHost = $('chart-budget');
+      if (!state.summary.length) {
+        const p = document.createElement('p');
+        p.className = 'muted';
+        p.textContent = 'Switch dev user to "manager" or "hr" to view budget charts.';
+        budgetHost.replaceChildren(p);
+      } else {
+        const maxVal = Math.max(1, ...state.summary.map((s) => Math.max(Number(s.budget || 0), Number(s.totalSalary || 0))));
+        const rowH = 44;
+        const svgH = state.summary.length * rowH + 16;
+        const svg = svgEl('svg', { viewBox: `0 0 420 ${svgH}`, width: '100%', role: 'img', 'aria-label': 'Department payroll versus budget bar chart' });
+        state.summary.forEach((s, i) => {
+          const y = i * rowH + 10;
+          const bW = Math.round((Number(s.budget || 0) / maxVal) * 260);
+          const pW = Math.round((Number(s.totalSalary || 0) / maxVal) * 260);
+          const label = svgEl('text', { x: 4, y: y + 14, fill: 'currentColor', 'font-size': 12, 'font-weight': 600 });
+          label.textContent = s.departmentCode;
+          svg.append(label);
+          svg.append(svgEl('rect', { x: 56, y: y + 2, width: bW, height: 14, rx: 3, fill: '#94a3b8', opacity: 0.45 }));
+          svg.append(svgEl('rect', { x: 56, y: y + 6, width: pW, height: 10, rx: 2, fill: Number(s.budgetUtilizationPct) > 90 ? '#dc2626' : '#0064d9' }));
+          const pct = svgEl('text', { x: 326, y: y + 14, fill: 'currentColor', 'font-size': 11 });
+          pct.textContent = `${Number(s.budgetUtilizationPct).toFixed(1)}%`;
+          svg.append(pct);
+        });
+        budgetHost.replaceChildren(svg);
+      }
+
+      const statusHost = $('chart-status');
+      const legendHost = $('chart-status-legend');
+      const emps = state.allEmployees.length ? state.allEmployees : state.employees;
+      const counts = [
+        { label: 'Active', count: emps.filter((e) => e.status === 'Active').length, color: '#16a34a' },
+        { label: 'OnLeave', count: emps.filter((e) => e.status === 'OnLeave').length, color: '#d97706' },
+        { label: 'Terminated', count: emps.filter((e) => e.status === 'Terminated').length, color: '#dc2626' },
+      ];
+      const total = Math.max(1, counts.reduce((s, c) => s + c.count, 0));
+      const r = 52;
+      const circ = 2 * Math.PI * r;
+      const donut = svgEl('svg', { viewBox: '0 0 140 140', width: 150, height: 150, role: 'img', 'aria-label': 'Employee status donut chart' });
+      let offset = 0;
+      for (const seg of counts) {
+        const len = (seg.count / total) * circ;
+        donut.append(svgEl('circle', {
+          cx: 70, cy: 70, r, fill: 'none', stroke: seg.color, 'stroke-width': 20,
+          'stroke-dasharray': `${len} ${circ}`, 'stroke-dashoffset': -offset,
+          transform: 'rotate(-90 70 70)',
+        }));
+        offset += len;
+      }
+      const centerText = svgEl('text', { x: 70, y: 74, 'text-anchor': 'middle', fill: 'currentColor', 'font-size': 16, 'font-weight': 700 });
+      centerText.textContent = String(emps.length);
+      donut.append(centerText);
+      statusHost.replaceChildren(donut);
+      legendHost.replaceChildren(...counts.map((c) => {
+        const span = document.createElement('span');
+        span.textContent = `${c.label}: ${c.count}`;
+        span.style.color = c.color;
+        span.style.fontWeight = '600';
+        return span;
+      }));
+
+      const conflictsBody = $('conflicts-tbody');
+      if (state.user === 'employee') {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5; td.className = 'muted';
+        td.textContent = 'Switch dev user to "manager" or "hr" to view leave conflicts.';
+        tr.append(td); conflictsBody.replaceChildren(tr);
+      } else if (!state.conflicts.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5; td.className = 'muted';
+        td.textContent = 'No overlapping department leave conflicts in the next 60 days.';
+        tr.append(td); conflictsBody.replaceChildren(tr);
+      } else {
+        conflictsBody.replaceChildren(...state.conflicts.map((c) => {
+          const tr = document.createElement('tr');
+          const th = document.createElement('th'); th.textContent = `${c.departmentCode} — ${c.departmentName}`; tr.append(th);
+          tr.append(makeCell(`${c.startDate} → ${c.endDate}`, 'Window'));
+          tr.append(makeCell(String(c.overlapDays), 'Overlap Days'));
+          tr.append(makeCell((c.employees || []).join(', '), 'Employees'));
+          const sevTd = document.createElement('td'); sevTd.dataset.label = 'Severity';
+          const badge = document.createElement('span');
+          badge.className = `badge ${c.severity === 'High' ? 'badge-danger' : 'badge-warn'}`;
+          badge.textContent = c.severity;
+          sevTd.append(badge); tr.append(sevTd);
+          return tr;
+        }));
+      }
+
+      const upBody = $('upcoming-tbody');
+      if (state.user === 'employee') {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5; td.className = 'muted';
+        td.textContent = 'Switch dev user to "manager" or "hr" to view upcoming leaves.';
+        tr.append(td); upBody.replaceChildren(tr);
+      } else if (!state.upcoming.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5; td.className = 'muted';
+        td.textContent = 'No approved leaves in the next 60 days.';
+        tr.append(td); upBody.replaceChildren(tr);
+      } else {
+        upBody.replaceChildren(...state.upcoming.map((u) => {
+          const tr = document.createElement('tr');
+          const th = document.createElement('th'); th.textContent = `${u.employeeId} (${u.fullName})`; tr.append(th);
+          tr.append(makeCell(u.departmentCode || '—', 'Department'));
+          tr.append(makeCell(u.type, 'Type'));
+          tr.append(makeCell(`${u.startDate} → ${u.endDate}`, 'Dates'));
+          tr.append(makeCell(String(u.days), 'Days'));
+          return tr;
+        }));
+      }
+    }
+
     function renderExternal(rows, errorMessage = '') {
       const tbody = $('external-tbody');
       const statusEl = $('external-status');
       const canImport = state.user === 'hr';
 
       if (errorMessage) {
+        statusEl.className = 'status-error-text';
         statusEl.textContent = `Could not load Northwind directory: ${errorMessage}`;
         const tr = document.createElement('tr');
         const td = document.createElement('td');
@@ -1247,6 +1719,7 @@
       }
 
       if (!rows.length) {
+        statusEl.className = 'muted';
         statusEl.textContent = state.externalLoaded
           ? 'No employees returned by Northwind OData V4.'
           : 'Read-only preview from Northwind OData V4. Click "Load / Refresh" to fetch live records.';
@@ -1260,6 +1733,7 @@
         return;
       }
 
+      statusEl.className = 'muted';
       statusEl.textContent = `Loaded ${rows.length} record(s) from Northwind OData V4.`;
       tbody.replaceChildren(...rows.map((emp) => {
         const tr = document.createElement('tr');
@@ -1335,11 +1809,55 @@
     }
 
     function renderKpis() {
-      $('kpi-employees').textContent = String(state.employees.filter((e) => e.status !== 'Terminated').length);
+      const emps = state.allEmployees.length ? state.allEmployees : state.employees;
+      $('kpi-employees').textContent = String(emps.filter((e) => e.status !== 'Terminated').length);
       $('kpi-pending').textContent = String(state.leaves.filter((l) => l.status === 'Pending').length);
       $('kpi-departments').textContent = String(state.departments.length);
       const payroll = state.summary.reduce((sum, s) => sum + Number(s.totalSalary || 0), 0);
       $('kpi-payroll').textContent = state.summary.length ? fmtMoney(payroll) : 'Restricted';
+    }
+
+    function buildEmployeesPageUrl() {
+      const filters = [];
+      const q = $('emp-search-input').value.trim();
+      if (q) {
+        const escaped = q.replace(/'/g, "''");
+        filters.push(`(contains(employeeId,'${escaped}') or contains(fullName,'${escaped}') or contains(email,'${escaped}') or contains(role,'${escaped}'))`);
+      }
+      const deptFilter = $('emp-dept-filter').value;
+      if (deptFilter) filters.push(`department_ID eq ${deptFilter}`);
+      const statusFilter = $('emp-status-filter').value;
+      if (statusFilter) filters.push(`status eq '${statusFilter}'`);
+
+      const params = new URLSearchParams({
+        '$orderby': 'employeeId',
+        '$count': 'true',
+        '$top': String(state.empPageSize),
+        '$skip': String(state.empSkip),
+      });
+      if (filters.length) params.set('$filter', filters.join(' and '));
+      return `/Employees?${params.toString().replace(/\+/g, '%20')}`;
+    }
+
+    async function loadEmployeesPage() {
+      const seq = loadSeq;
+      try {
+        let page = await api('GET', buildEmployeesPageUrl());
+        if (seq !== loadSeq) return;
+        let count = Number(page['@odata.count'] ?? (page.value || []).length);
+        if (state.empSkip >= count && count > 0) {
+          state.empSkip = Math.floor((count - 1) / state.empPageSize) * state.empPageSize;
+          page = await api('GET', buildEmployeesPageUrl());
+          if (seq !== loadSeq) return;
+          count = Number(page['@odata.count'] ?? (page.value || []).length);
+        }
+        state.employees = page.value || [];
+        state.employeeCount = count;
+        renderEmployees();
+      } catch (err) {
+        if (seq !== loadSeq) return;
+        showStatus(`Failed to load employees page: ${err.message}`, 'error');
+      }
     }
 
     let loadSeq = 0;
@@ -1350,7 +1868,9 @@
 
       // Update role-gated UI immediately so stale privileged rows/buttons never linger on switch or error
       $('new-employee-btn').hidden = user !== 'hr';
+      $('bulk-import-btn').hidden = user !== 'hr';
       $('export-csv-btn').hidden = user === 'employee';
+      $('new-review-btn').hidden = user === 'employee';
       $('tab-external').hidden = user === 'employee';
       if (user === 'employee' && $('tab-external').getAttribute('aria-selected') === 'true') {
         selectTab($('tab-employees'));
@@ -1358,12 +1878,17 @@
       if (user !== 'hr' && $('import-dialog').open) {
         $('import-dialog').close();
       }
+      if (user !== 'hr' && $('bulk-import-dialog').open) {
+        $('bulk-import-dialog').close();
+      }
       if (user === 'employee') {
         externalSeq++;
         $('refresh-external-btn').disabled = false;
         $('refresh-external-btn').removeAttribute('aria-busy');
         state.external = [];
         state.externalLoaded = false;
+        state.conflicts = [];
+        state.upcoming = [];
         renderExternal([]);
       } else if (state.externalLoaded) {
         renderExternal(state.external);
@@ -1377,29 +1902,55 @@
       }
 
       try {
-        const [depts, emps, leaves] = await Promise.all([
+        const [depts, allEmps, empsPage, leaves, org, reviews] = await Promise.all([
           api('GET', '/Departments?$orderby=code'),
-          api('GET', '/Employees?$orderby=employeeId'),
+          api('GET', '/Employees?$select=ID,employeeId,firstName,lastName,fullName,status&$orderby=employeeId'),
+          api('GET', buildEmployeesPageUrl()),
           api('GET', '/LeaveRequests?$orderby=startDate desc'),
+          api('GET', '/orgChart()'),
+          api('GET', '/PerformanceReviews?$filter=(IsActiveEntity%20eq%20false%20or%20SiblingEntity/IsActiveEntity%20eq%20null)&$orderby=period%20desc'),
         ]);
         if (seq !== loadSeq) return;
 
         state.departments = depts.value || [];
-        state.employees = emps.value || [];
+        state.allEmployees = allEmps.value || [];
+        let activePage = empsPage;
+        let totalCount = Number(activePage['@odata.count'] ?? (activePage.value || []).length);
+        if (state.empSkip >= totalCount && totalCount > 0) {
+          state.empSkip = Math.floor((totalCount - 1) / state.empPageSize) * state.empPageSize;
+          activePage = await api('GET', buildEmployeesPageUrl());
+          if (seq !== loadSeq) return;
+          totalCount = Number(activePage['@odata.count'] ?? (activePage.value || []).length);
+        }
+        state.employees = activePage.value || [];
+        state.employeeCount = totalCount;
         state.leaves = leaves.value || [];
+        state.orgNodes = org.value || [];
+        state.reviews = reviews.value || [];
 
         if (user === 'hr' || user === 'manager') {
-          const summary = await api('GET', '/departmentSummary()');
+          const [summary, conflicts, upcoming] = await Promise.all([
+            api('GET', '/departmentSummary()'),
+            api('GET', '/leaveConflictsSummary(daysAhead=60)'),
+            api('GET', '/upcomingLeaves(daysAhead=60)'),
+          ]);
           if (seq !== loadSeq) return;
           state.summary = summary.value || [];
+          state.conflicts = conflicts.value || [];
+          state.upcoming = upcoming.value || [];
         } else {
           state.summary = [];
+          state.conflicts = [];
+          state.upcoming = [];
         }
 
         populateSelects();
         renderEmployees();
         renderDepartments();
         renderLeaves();
+        renderOrg();
+        renderReviews();
+        renderAnalytics();
         renderKpis();
 
         if (user === 'hr') {
@@ -1452,12 +2003,22 @@
       $('transfer-dialog').showModal();
     }
 
+    function empEtag(id) {
+      const emp = state.employees.find((e) => e.ID === id);
+      return emp?.['@odata.etag'] || '*';
+    }
+
+    function leaveEtag(id) {
+      const leave = state.leaves.find((l) => l.ID === id);
+      return leave?.['@odata.etag'] || '*';
+    }
+
     async function terminateEmployee(emp) {
       if (!confirm(`Terminate ${emp.employeeId} (${emp.fullName})? Open pending leave requests will be auto-declined.`)) {
         return;
       }
       try {
-        await api('POST', `/Employees(${emp.ID})/EmployeeService.terminate`, { reason: 'Offboarded via EMS dashboard' });
+        await api('POST', `/Employees(${emp.ID})/EmployeeService.terminate`, { reason: 'Offboarded via EMS dashboard' }, { 'If-Match': empEtag(emp.ID) });
         showStatus(`${emp.employeeId} terminated.`, 'success');
         await loadAll();
       } catch (err) {
@@ -1469,7 +2030,7 @@
       try {
         await api('POST', `/LeaveRequests(${id})/EmployeeService.${action}`, {
           note: action === 'approve' ? 'Approved via dashboard' : 'Declined via dashboard',
-        });
+        }, { 'If-Match': leaveEtag(id) });
         showStatus(`Leave request ${action === 'approve' ? 'approved' : 'declined'}.`, 'success');
         await loadAll();
       } catch (err) {
@@ -1481,8 +2042,41 @@
       try {
         await api('POST', `/LeaveRequests(${id})/EmployeeService.cancel`, {
           reason: 'Cancelled via dashboard',
-        });
+        }, { 'If-Match': leaveEtag(id) });
         showStatus('Leave request cancelled.', 'success');
+        await loadAll();
+      } catch (err) {
+        showStatus(err.message, 'error');
+      }
+    }
+
+    function openReviewDialog(rev = null) {
+      showDialogError('review-dialog', '');
+      $('review-id').value = rev?.ID || '';
+      $('review-period').value = rev?.period || '2026-Q4';
+      $('review-rating').value = rev?.rating ?? '';
+      $('review-summary').value = rev?.summary || '';
+      $('review-goals').value = rev?.goals || '';
+      if (rev?.employee_ID) $('review-emp').value = rev.employee_ID;
+      if (rev?.reviewer_ID) $('review-reviewer').value = rev.reviewer_ID;
+      $('review-activate-btn').hidden = !rev || rev.IsActiveEntity !== false;
+      $('review-dialog').showModal();
+    }
+
+    async function activateReviewDraft(id) {
+      try {
+        await api('POST', `/PerformanceReviews(ID=${id},IsActiveEntity=false)/EmployeeService.draftActivate`, {});
+        showStatus('Draft review activated.', 'success');
+        await loadAll();
+      } catch (err) {
+        showStatus(err.message, 'error');
+      }
+    }
+
+    async function reviewAction(id, action) {
+      try {
+        await api('POST', `/PerformanceReviews(ID=${id},IsActiveEntity=true)/EmployeeService.${action}`, {});
+        showStatus(`Review ${action === 'submit' ? 'submitted' : 'completed'}.`, 'success');
         await loadAll();
       } catch (err) {
         showStatus(err.message, 'error');
@@ -1550,6 +2144,13 @@
         } else if (e.key === 'ArrowLeft') {
           const prev = visibleTabs[(idx - 1 + visibleTabs.length) % visibleTabs.length];
           selectTab(prev), prev.focus();
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          selectTab(visibleTabs[0]), visibleTabs[0].focus();
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          const last = visibleTabs[visibleTabs.length - 1];
+          selectTab(last), last.focus();
         }
       });
     }
@@ -1567,11 +2168,108 @@
       loadAll();
     });
 
-    $('emp-search-input').addEventListener('input', renderEmployees);
-    $('emp-dept-filter').addEventListener('change', renderEmployees);
-    $('emp-status-filter').addEventListener('change', renderEmployees);
+    let searchDebounce = null;
+    $('emp-search-input').addEventListener('input', () => {
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(() => { state.empSkip = 0; loadEmployeesPage(); }, 200);
+    });
+    $('emp-dept-filter').addEventListener('change', () => { state.empSkip = 0; loadEmployeesPage(); });
+    $('emp-status-filter').addEventListener('change', () => { state.empSkip = 0; loadEmployeesPage(); });
+    $('emp-page-size').addEventListener('change', (e) => { state.empPageSize = Number(e.target.value); state.empSkip = 0; loadEmployeesPage(); });
+    $('emp-prev-btn').addEventListener('click', () => { state.empSkip = Math.max(0, state.empSkip - state.empPageSize); loadEmployeesPage(); });
+    $('emp-next-btn').addEventListener('click', () => { state.empSkip += state.empPageSize; loadEmployeesPage(); });
     $('export-csv-btn').addEventListener('click', exportEmployeesCsv);
     $('balance-check-btn').addEventListener('click', checkLeaveBalance);
+
+    $('bulk-import-btn').addEventListener('click', () => {
+      showDialogError('bulk-import-dialog', '');
+      $('bulk-import-result').hidden = true;
+      $('bulk-csv-file').value = '';
+      $('bulk-import-dialog').showModal();
+    });
+
+    $('bulk-template-btn').addEventListener('click', () => {
+      const sample = [
+        'employeeId,firstName,lastName,email,role,hireDate,salary,departmentCode',
+        'EMP-2001,Riya,Singh,riya.singh@example.com,Software Engineer,2026-06-01,98000,ENG',
+      ].join('\r\n');
+      const blob = new Blob([sample], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'ems-import-template.csv';
+      document.body.append(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    $('bulk-csv-file').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      $('bulk-csv-text').value = await file.text();
+    });
+
+    $('bulk-import-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showDialogError('bulk-import-dialog', '');
+      const csv = $('bulk-csv-text').value;
+      const box = $('bulk-import-result');
+      try {
+        const res = await api('POST', '/importEmployeesCsv', { csv });
+        const summary = document.createElement('p');
+        summary.textContent = `Imported ${res.importedCount} of ${res.totalRows} row(s) (${res.skippedCount} skipped).`;
+        const parts = [summary];
+        if (res.errors?.length) {
+          const ul = document.createElement('ul');
+          for (const err of res.errors) {
+            const li = document.createElement('li');
+            li.textContent = `Row ${err.row}${err.employeeId ? ` (${err.employeeId})` : ''}: ${err.message}`;
+            ul.append(li);
+          }
+          parts.push(ul);
+        }
+        box.replaceChildren(...parts);
+        box.hidden = false;
+        showStatus(`Bulk import completed: ${res.importedCount} imported, ${res.skippedCount} skipped.`, 'success');
+        await loadAll();
+      } catch (err) {
+        showDialogError('bulk-import-dialog', err.message);
+      }
+    });
+
+    $('new-review-btn').addEventListener('click', () => openReviewDialog(null));
+
+    $('review-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showDialogError('review-dialog', '');
+      const id = $('review-id').value;
+      const payload = {
+        employee_ID: $('review-emp').value,
+        reviewer_ID: $('review-reviewer').value,
+        period: $('review-period').value.trim(),
+        rating: $('review-rating').value ? Number($('review-rating').value) : null,
+        summary: $('review-summary').value.trim() || null,
+        goals: $('review-goals').value.trim() || null,
+      };
+      try {
+        if (id) {
+          await api('PATCH', `/PerformanceReviews(ID=${id},IsActiveEntity=false)`, payload);
+          showStatus('Draft review updated.', 'success');
+        } else {
+          await api('POST', '/PerformanceReviews', payload);
+          showStatus('Draft review created.', 'success');
+        }
+        $('review-dialog').close();
+        await loadAll();
+      } catch (err) {
+        showDialogError('review-dialog', err.message);
+      }
+    });
+
+    $('review-activate-btn').addEventListener('click', async () => {
+      const id = $('review-id').value;
+      if (!id) return;
+      $('review-dialog').close();
+      await activateReviewDraft(id);
+    });
 
     $('new-employee-btn').addEventListener('click', () => {
       showDialogError('employee-dialog', '');
@@ -1636,7 +2334,7 @@
         await api('POST', `/Employees(${id})/EmployeeService.promote`, {
           newRole: $('promote-role').value.trim(),
           newSalary: Number($('promote-salary').value),
-        });
+        }, { 'If-Match': empEtag(id) });
         $('promote-dialog').close();
         showStatus('Employee promoted.', 'success');
         await loadAll();
@@ -1653,7 +2351,7 @@
         await api('POST', `/Employees(${id})/EmployeeService.transfer`, {
           newDepartment: $('transfer-dept').value,
           reason: $('transfer-reason').value.trim() || null,
-        });
+        }, { 'If-Match': empEtag(id) });
         $('transfer-dialog').close();
         showStatus('Employee transferred.', 'success');
         await loadAll();

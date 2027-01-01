@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EMS Portal Launchpad — SAP CAP Reference</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f6f7;
+      --surface: #ffffff;
+      --ink: #1d2d3e;
+      --muted: #556b82;
+      --line: #d9e0e7;
+      --accent: #0064d9;
+      --accent-soft: #e8f1fb;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12171c;
+        --surface: #1d232a;
+        --ink: #eaecee;
+        --muted: #9eb0c2;
+        --line: #323c47;
+        --accent: #4db1ff;
+        --accent-soft: #1a2d40;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "72", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    .subtitle { color: var(--muted); font-size: 0.875rem; }
+    main {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+      flex: 1;
+    }
+    h2 {
+      font-size: 1rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 0 0 1rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .tile {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1.25rem;
+      min-height: 164px;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tile:hover, .tile:focus-visible {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+      outline: none;
+    }
+    .tile-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      margin-bottom: 0.6rem;
+      align-self: flex-start;
+    }
+    .tile h3 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+    .tile p { margin: 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+    .tile-foot {
+      margin-top: 1rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 1rem 1.5rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    footer a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>EMS Enterprise Portal Launchpad</h1>
+      <div class="subtitle">SAP CAP v9 · OData V4 · Fiori Elements · Draft Handling · ETag Concurrency · Northwind Mashup</div>
+    </div>
+    <div class="subtitle">Dev auth: <code>hr/hr</code> · <code>manager/manager</code> · <code>employee/employee</code></div>
+  </header>
+
+  <main>
+    <h2>Portal &amp; Operations</h2>
+    <div class="grid">
+      <a class="tile" href="/">
+        <div>
+          <span class="tile-tag">Dashboard</span>
+          <h3>EMS Operations Portal</h3>
+          <p>Server-side paginated employees, bulk CSV import, org chart, draft performance reviews, SVG analytics, leave conflicts, and Northwind sync.</p>
+        </div>
+        <div class="tile-foot">Open dashboard →</div>
+      </a>
+      <a class="tile" href="/api/ems/$metadata">
+        <div>
+          <span class="tile-tag">OData V4</span>
+          <h3>Service Metadata (EDMX)</h3>
+          <p>Inspect compiled entity types, navigation properties, draft capabilities, ETags, actions, and UI annotations.</p>
+        </div>
+        <div class="tile-foot">View $metadata →</div>
+      </a>
+      <a class="tile" href="/health/ready">
+        <div>
+          <span class="tile-tag">Observability</span>
+          <h3>Readiness Health Probe</h3>
+          <p>Cloud Foundry HTTP health check verifying live database connectivity with portable CQN queries.</p>
+        </div>
+        <div class="tile-foot">Check /health/ready →</div>
+      </a>
+    </div>
+
+    <h2>SAP Fiori Elements V4 Apps</h2>
+    <div class="grid">
+      <a class="tile" href="/employees/webapp/index.html#/">
+        <div>
+          <span class="tile-tag">List Report</span>
+          <h3>Employees</h3>
+          <p>Fiori Elements V4 directory with ValueList filtering, criticality indicators, ETag updates, and promote/transfer/terminate actions.</p>
+        </div>
+        <div class="tile-foot">Open app →</div>
+      </a>
+      <a class="tile" href="/employees/webapp/index.html#/Departments">
+        <div>
+          <span class="tile-tag">Master Data</span>
+          <h3>Departments</h3>
+          <p>Manage cost centers, annual budgets with ISO currency formatting, and department rosters.</p>
+        </div>
+        <div class="tile-foot">Open app →</div>
+      </a>
+      <a class="tile" href="/employees/webapp/index.html#/LeaveRequests">
+        <div>
+          <span class="tile-tag">Workflow</span>
+          <h3>Leave Requests</h3>
+          <p>Approve, decline, or cancel pending requests with dynamic OperationAvailable buttons.</p>
+        </div>
+        <div class="tile-foot">Open app →</div>
+      </a>
+      <a class="tile" href="/employees/webapp/index.html#/PerformanceReviews">
+        <div>
+          <span class="tile-tag">CAP Draft</span>
+          <h3>Performance Reviews</h3>
+          <p>Full @odata.draft.enabled editing lifecycle plus Submit and Complete review actions.</p>
+        </div>
+        <div class="tile-foot">Open app →</div>
+      </a>
+    </div>
+  </main>
+
+  <footer>
+    Built with SAP CAP v9 &amp; zero extra runtime dependencies · Sign in once via <a href="/api/ems/$metadata">/api/ems/$metadata</a> if prompted by Fiori Elements XHR.
+  </footer>
+</body>
+</html>

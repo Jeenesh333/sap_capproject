@@ -7,8 +7,11 @@ const PROJECT_ROOT = path.resolve(__dirname, '..');
 const ENG_ID = '11111111-1111-4111-8111-111111111101';
 const HR_ID = '11111111-1111-4111-8111-111111111102';
 const FIN_ID = '11111111-1111-4111-8111-111111111103';
+const AARAV_ID = '22222222-2222-4222-8222-222222222201';
 const MAYA_ID = '22222222-2222-4222-8222-222222222202';
 const LIAM_ID = '22222222-2222-4222-8222-222222222203';
+const SOFIA_ID = '22222222-2222-4222-8222-222222222204';
+const NOAH_ID = '22222222-2222-4222-8222-222222222205';
 const PENDING_LEAVE_ID = '33333333-3333-4333-8333-333333333301';
 
 const AUTH = {
@@ -24,8 +27,8 @@ let createdEmployeeId;
 let prevNorthwindMock;
 const emittedEvents = [];
 
-async function api(method, urlPath, { body, auth } = {}) {
-  const headers = {};
+async function api(method, urlPath, { body, auth, headers: extraHeaders } = {}) {
+  const headers = { ...(extraHeaders || {}) };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (auth) headers.Authorization = auth;
 
@@ -37,7 +40,12 @@ async function api(method, urlPath, { body, auth } = {}) {
   const text = await res.text();
   const isJson = res.headers.get('content-type')?.includes('application/json');
   const data = text && isJson ? JSON.parse(text) : text || null;
-  return { status: res.status, data };
+  return { status: res.status, data, headers: res.headers };
+}
+
+async function etagOf(entityPath, auth = AUTH.hr) {
+  const res = await api('GET', entityPath, { auth });
+  return res.headers.get('etag') || res.data?.['@odata.etag'];
 }
 
 describe('EMS EmployeeService API', () => {
@@ -56,6 +64,7 @@ describe('EMS EmployeeService API', () => {
     if (empSrv) {
       empSrv.on('EmployeePromoted', (msg) => emittedEvents.push({ event: 'EmployeePromoted', data: msg.data }));
       empSrv.on('LeaveStatusChanged', (msg) => emittedEvents.push({ event: 'LeaveStatusChanged', data: msg.data }));
+      empSrv.on('ReviewCompleted', (msg) => emittedEvents.push({ event: 'ReviewCompleted', data: msg.data }));
     }
     const addr = server.address();
     rootUrl = `http://127.0.0.1:${addr.port}`;
@@ -183,6 +192,7 @@ describe('EMS EmployeeService API', () => {
 
     const empApprove = await api('POST', `/LeaveRequests(${PENDING_LEAVE_ID})/EmployeeService.approve`, {
       auth: AUTH.employee,
+      headers: { 'If-Match': await etagOf(`/LeaveRequests(${PENDING_LEAVE_ID})`, AUTH.employee) },
       body: { note: 'Self approve' },
     });
     assert.equal(empApprove.status, 403);
@@ -196,20 +206,24 @@ describe('EMS EmployeeService API', () => {
     const empConflicts = await api('GET', '/leaveConflictsSummary(daysAhead=30)', { auth: AUTH.employee });
     assert.equal(empConflicts.status, 403);
 
+    const mayaTag = await etagOf(`/Employees(${MAYA_ID})`, AUTH.manager);
     const mgrPromote = await api('POST', `/Employees(${MAYA_ID})/EmployeeService.promote`, {
       auth: AUTH.manager,
+      headers: { 'If-Match': mayaTag },
       body: { newRole: 'Staff Engineer', newSalary: 130000 },
     });
     assert.equal(mgrPromote.status, 403);
 
     const mgrTransfer = await api('POST', `/Employees(${MAYA_ID})/EmployeeService.transfer`, {
       auth: AUTH.manager,
+      headers: { 'If-Match': mayaTag },
       body: { newDepartment: FIN_ID, reason: 'Reorg' },
     });
     assert.equal(mgrTransfer.status, 403);
 
     const mgrTerminate = await api('POST', `/Employees(${MAYA_ID})/EmployeeService.terminate`, {
       auth: AUTH.manager,
+      headers: { 'If-Match': mayaTag },
       body: { reason: 'Test' },
     });
     assert.equal(mgrTerminate.status, 403);
@@ -240,7 +254,10 @@ describe('EMS EmployeeService API', () => {
     });
     assert.equal(blankCode.status, 400);
 
-    const deleteOccupied = await api('DELETE', `/Departments(${ENG_ID})`, { auth: AUTH.hr });
+    const deleteOccupied = await api('DELETE', `/Departments(${ENG_ID})`, {
+      auth: AUTH.hr,
+      headers: { 'If-Match': await etagOf(`/Departments(${ENG_ID})`) },
+    });
     assert.equal(deleteOccupied.status, 409);
   });
 
@@ -326,6 +343,7 @@ describe('EMS EmployeeService API', () => {
 
     const directTerminate = await api('PATCH', `/Employees(${createdEmployeeId})`, {
       auth: AUTH.hr,
+      headers: { 'If-Match': await etagOf(`/Employees(${createdEmployeeId})`) },
       body: { status: 'Terminated' },
     });
     assert.equal(directTerminate.status, 400);
@@ -370,8 +388,10 @@ describe('EMS EmployeeService API', () => {
     assert.equal(created.data.days, 3);
     assert.equal(created.data.status, 'Pending');
 
+    const leaveTag = await etagOf(`/LeaveRequests(${created.data.ID})`, AUTH.employee);
     const patchStatus = await api('PATCH', `/LeaveRequests(${created.data.ID})`, {
       auth: AUTH.employee,
+      headers: { 'If-Match': leaveTag },
       body: { status: 'Approved' },
     });
     assert.equal(patchStatus.status, 400);
@@ -379,6 +399,7 @@ describe('EMS EmployeeService API', () => {
     // Explicit null for type/dates/employee must be rejected instead of falling back to existing values
     const patchNullType = await api('PATCH', `/LeaveRequests(${created.data.ID})`, {
       auth: AUTH.employee,
+      headers: { 'If-Match': leaveTag },
       body: { type: null },
     });
     assert.equal(patchNullType.status, 400);
@@ -394,6 +415,7 @@ describe('EMS EmployeeService API', () => {
     // Extending this pending request should exclude its own 3 days from the 20-day allowance
     const extended = await api('PATCH', `/LeaveRequests(${created.data.ID})`, {
       auth: AUTH.employee,
+      headers: { 'If-Match': await etagOf(`/LeaveRequests(${created.data.ID})`, AUTH.employee) },
       body: { endDate: '2027-01-23' }, // 20 days total (exact allowance)
     });
     assert.equal(extended.status, 200);
@@ -429,6 +451,7 @@ describe('EMS EmployeeService API', () => {
 
     const reassignOver = await api('PATCH', `/LeaveRequests(${created.data.ID})`, {
       auth: AUTH.employee,
+      headers: { 'If-Match': await etagOf(`/LeaveRequests(${created.data.ID})`, AUTH.employee) },
       body: { employee_ID: aaravId },
     });
     assert.equal(reassignOver.status, 409);
@@ -436,6 +459,7 @@ describe('EMS EmployeeService API', () => {
     // Cancel the pending 20-day request and verify dates and balance are freed
     const cancelled = await api('POST', `/LeaveRequests(${created.data.ID})/EmployeeService.cancel`, {
       auth: AUTH.employee,
+      headers: { 'If-Match': await etagOf(`/LeaveRequests(${created.data.ID})`, AUTH.employee) },
       body: { reason: 'Plans changed' },
     });
     assert.equal(cancelled.status, 200);
@@ -445,6 +469,7 @@ describe('EMS EmployeeService API', () => {
 
     const repeatCancel = await api('POST', `/LeaveRequests(${created.data.ID})/EmployeeService.cancel`, {
       auth: AUTH.employee,
+      headers: { 'If-Match': await etagOf(`/LeaveRequests(${created.data.ID})`, AUTH.employee) },
       body: { reason: 'Again' },
     });
     assert.equal(repeatCancel.status, 409);
@@ -473,26 +498,31 @@ describe('EMS EmployeeService API', () => {
   it('approves a pending leave request as Manager and blocks repeated transitions', async () => {
     const approved = await api('POST', `/LeaveRequests(${PENDING_LEAVE_ID})/EmployeeService.approve`, {
       auth: AUTH.manager,
+      headers: { 'If-Match': await etagOf(`/LeaveRequests(${PENDING_LEAVE_ID})`, AUTH.manager) },
       body: { note: 'Enjoy your trip' },
     });
     assert.equal(approved.status, 200);
     assert.equal(approved.data.status, 'Approved');
     assert.equal(approved.data.reviewerNote, 'Enjoy your trip');
 
+    const approvedTag = await etagOf(`/LeaveRequests(${PENDING_LEAVE_ID})`, AUTH.manager);
     const repeat = await api('POST', `/LeaveRequests(${PENDING_LEAVE_ID})/EmployeeService.decline`, {
       auth: AUTH.manager,
+      headers: { 'If-Match': approvedTag },
       body: { note: 'Too late' },
     });
     assert.equal(repeat.status, 409);
 
     const editApproved = await api('PATCH', `/LeaveRequests(${PENDING_LEAVE_ID})`, {
       auth: AUTH.employee,
+      headers: { 'If-Match': approvedTag },
       body: { reason: 'Changed after approval' },
     });
     assert.equal(editApproved.status, 409);
 
     const cancelApproved = await api('POST', `/LeaveRequests(${PENDING_LEAVE_ID})/EmployeeService.cancel`, {
       auth: AUTH.employee,
+      headers: { 'If-Match': approvedTag },
       body: { reason: 'Too late to cancel' },
     });
     assert.equal(cancelApproved.status, 409);
@@ -511,6 +541,7 @@ describe('EMS EmployeeService API', () => {
     assert.equal(toDecline.status, 201);
     const declined = await api('POST', `/LeaveRequests(${toDecline.data.ID})/EmployeeService.decline`, {
       auth: AUTH.manager,
+      headers: { 'If-Match': await etagOf(`/LeaveRequests(${toDecline.data.ID})`, AUTH.manager) },
       body: { note: 'Coverage conflict' },
     });
     assert.equal(declined.status, 200);
@@ -556,6 +587,7 @@ describe('EMS EmployeeService API', () => {
 
       const approvedFuture = await api('POST', `/LeaveRequests(${c2.data.ID})/EmployeeService.approve`, {
         auth: AUTH.manager,
+        headers: { 'If-Match': await etagOf(`/LeaveRequests(${c2.data.ID})`, AUTH.manager) },
         body: { note: 'Upcoming test' },
       });
       assert.equal(approvedFuture.status, 200);
@@ -578,11 +610,15 @@ describe('EMS EmployeeService API', () => {
       if (c1?.data?.ID) {
         await api('POST', `/LeaveRequests(${c1.data.ID})/EmployeeService.cancel`, {
           auth: AUTH.employee,
+          headers: { 'If-Match': await etagOf(`/LeaveRequests(${c1.data.ID})`, AUTH.employee) },
           body: { reason: 'cleanup' },
         });
       }
       if (c2?.data?.ID) {
-        await api('DELETE', `/LeaveRequests(${c2.data.ID})`, { auth: AUTH.hr });
+        await api('DELETE', `/LeaveRequests(${c2.data.ID})`, {
+          auth: AUTH.hr,
+          headers: { 'If-Match': await etagOf(`/LeaveRequests(${c2.data.ID})`, AUTH.hr) },
+        });
       }
     }
   });
@@ -591,6 +627,7 @@ describe('EMS EmployeeService API', () => {
     const eventsBefore = emittedEvents.length;
     const payCut = await api('POST', `/Employees(${MAYA_ID})/EmployeeService.promote`, {
       auth: AUTH.hr,
+      headers: { 'If-Match': await etagOf(`/Employees(${MAYA_ID})`) },
       body: { newRole: 'Staff Engineer', newSalary: 90000 },
     });
     assert.equal(payCut.status, 400);
@@ -598,6 +635,7 @@ describe('EMS EmployeeService API', () => {
 
     const promoted = await api('POST', `/Employees(${MAYA_ID})/EmployeeService.promote`, {
       auth: AUTH.hr,
+      headers: { 'If-Match': await etagOf(`/Employees(${MAYA_ID})`) },
       body: { newRole: 'Staff Backend Engineer', newSalary: 130000 },
     });
     assert.equal(promoted.status, 200);
@@ -608,12 +646,14 @@ describe('EMS EmployeeService API', () => {
   it('transfers an employee between departments and rejects same-department transfer', async () => {
     const sameDept = await api('POST', `/Employees(${createdEmployeeId})/EmployeeService.transfer`, {
       auth: AUTH.hr,
+      headers: { 'If-Match': await etagOf(`/Employees(${createdEmployeeId})`) },
       body: { newDepartment: ENG_ID, reason: 'No-op' },
     });
     assert.equal(sameDept.status, 409);
 
     const transferred = await api('POST', `/Employees(${createdEmployeeId})/EmployeeService.transfer`, {
       auth: AUTH.hr,
+      headers: { 'If-Match': await etagOf(`/Employees(${createdEmployeeId})`) },
       body: { newDepartment: HR_ID, reason: 'QA automation rotation' },
     });
     assert.equal(transferred.status, 200);
@@ -635,6 +675,7 @@ describe('EMS EmployeeService API', () => {
 
     const terminated = await api('POST', `/Employees(${createdEmployeeId})/EmployeeService.terminate`, {
       auth: AUTH.hr,
+      headers: { 'If-Match': await etagOf(`/Employees(${createdEmployeeId})`) },
       body: { reason: 'End of contract' },
     });
     assert.equal(terminated.status, 200);
@@ -648,6 +689,7 @@ describe('EMS EmployeeService API', () => {
 
     const repeatTerm = await api('POST', `/Employees(${createdEmployeeId})/EmployeeService.terminate`, {
       auth: AUTH.hr,
+      headers: { 'If-Match': await etagOf(`/Employees(${createdEmployeeId})`) },
       body: { reason: 'Again' },
     });
     assert.equal(repeatTerm.status, 409);
@@ -922,5 +964,242 @@ describe('EMS EmployeeService API', () => {
     const audits = await api('GET', "/AuditLogs?$filter=action eq 'EMPLOYEE_IMPORTED'", { auth: AUTH.hr });
     assert.equal(audits.status, 200);
     assert.ok(audits.data.value.some((a) => a.details.includes('NW-1')));
+  });
+
+  it('serves orgChart, blocks manager cycles, and reassigns reports on terminate', async () => {
+    const org = await api('GET', '/orgChart()', { auth: AUTH.employee });
+    assert.equal(org.status, 200);
+    const aaravNode = org.data.value.find((n) => n.employeeId === 'EMP-1001');
+    assert.ok(aaravNode, 'expected Aarav in orgChart');
+    assert.equal(aaravNode.depth, 0);
+    assert.ok(aaravNode.directReportCount >= 1);
+
+    // Self-management blocked (send If-Match for optimistic concurrency)
+    const aaravGet = await api('GET', `/Employees(${AARAV_ID})`, { auth: AUTH.hr });
+    const aaravEtag = aaravGet.headers.get('etag') || aaravGet.data['@odata.etag'];
+    const selfMgr = await api('PATCH', `/Employees(${AARAV_ID})`, {
+      auth: AUTH.hr,
+      headers: { 'If-Match': aaravEtag },
+      body: { manager_ID: AARAV_ID },
+    });
+    assert.equal(selfMgr.status, 400);
+
+    // Cycle blocked (Aarav reports to Maya, who reports to Aarav)
+    const cycle = await api('PATCH', `/Employees(${AARAV_ID})`, {
+      auth: AUTH.hr,
+      headers: { 'If-Match': aaravEtag },
+      body: { manager_ID: MAYA_ID },
+    });
+    assert.equal(cycle.status, 409);
+
+    // Create a temporary manager -> direct report chain and terminate the middle manager
+    const tempMgr = await api('POST', '/Employees', {
+      auth: AUTH.hr,
+      body: {
+        employeeId: 'EMP-9001',
+        firstName: 'Mid',
+        lastName: 'Manager',
+        email: 'mid.manager@example.com',
+        role: 'Team Lead',
+        hireDate: '2026-01-01',
+        salary: 110000,
+        department_ID: ENG_ID,
+        manager_ID: AARAV_ID,
+      },
+    });
+    assert.equal(tempMgr.status, 201);
+
+    const tempReport = await api('POST', '/Employees', {
+      auth: AUTH.hr,
+      body: {
+        employeeId: 'EMP-9002',
+        firstName: 'Sub',
+        lastName: 'Report',
+        email: 'sub.report@example.com',
+        role: 'Engineer',
+        hireDate: '2026-01-02',
+        salary: 85000,
+        department_ID: ENG_ID,
+        manager_ID: tempMgr.data.ID,
+      },
+    });
+    assert.equal(tempReport.status, 201);
+
+    const terminated = await api('POST', `/Employees(${tempMgr.data.ID})/EmployeeService.terminate`, {
+      auth: AUTH.hr,
+      headers: { 'If-Match': await etagOf(`/Employees(${tempMgr.data.ID})`) },
+      body: { reason: 'Reorg' },
+    });
+    assert.equal(terminated.status, 200);
+
+    const reportAfter = await api('GET', `/Employees(${tempReport.data.ID})`, { auth: AUTH.hr });
+    assert.equal(reportAfter.status, 200);
+    assert.equal(reportAfter.data.manager_ID, AARAV_ID);
+  });
+
+  it('enforces ETag optimistic concurrency on Employees PATCH', async () => {
+    const initial = await api('GET', `/Employees(${LIAM_ID})`, { auth: AUTH.hr });
+    assert.equal(initial.status, 200);
+    const etag = initial.headers.get('etag') || initial.data['@odata.etag'];
+    assert.ok(etag, 'expected ETag header or @odata.etag on Employees');
+
+    // First update succeeds
+    const okPatch = await api('PATCH', `/Employees(${LIAM_ID})`, {
+      auth: AUTH.hr,
+      headers: { 'If-Match': etag },
+      body: { role: 'Senior HR Lead' },
+    });
+    assert.equal(okPatch.status, 200);
+
+    // Wait briefly so modifiedAt timestamp changes even within same tick if needed, then replay stale ETag
+    const stale = await api('PATCH', `/Employees(${LIAM_ID})`, {
+      auth: AUTH.hr,
+      headers: { 'If-Match': '"stale-etag-value"' },
+      body: { role: 'Conflicting Role' },
+    });
+    assert.equal(stale.status, 412);
+  });
+
+  it('supports CAP draft lifecycle, RBAC, actions, and ReviewCompleted event on PerformanceReviews', async () => {
+    // Employee cannot create draft review
+    const empCreate = await api('POST', '/PerformanceReviews', {
+      auth: AUTH.employee,
+      body: { employee_ID: MAYA_ID, reviewer_ID: AARAV_ID, period: '2026-Q4' },
+    });
+    assert.equal(empCreate.status, 403);
+
+    // Manager creates a draft (IsActiveEntity=false)
+    const draft = await api('POST', '/PerformanceReviews', {
+      auth: AUTH.manager,
+      body: { employee_ID: MAYA_ID, reviewer_ID: AARAV_ID, period: '2026-Q4', summary: 'Initial draft' },
+    });
+    assert.equal(draft.status, 201);
+    assert.equal(draft.data.IsActiveEntity, false);
+    const draftId = draft.data.ID;
+
+    // Manager patches the draft with rating & summary
+    const patched = await api('PATCH', `/PerformanceReviews(ID=${draftId},IsActiveEntity=false)`, {
+      auth: AUTH.manager,
+      body: { rating: 5, summary: 'Exceeded all Q4 goals', goals: 'Mentor new hires' },
+    });
+    assert.equal(patched.status, 200);
+
+    // Manager activates the draft
+    const activated = await api('POST', `/PerformanceReviews(ID=${draftId},IsActiveEntity=false)/EmployeeService.draftActivate`, {
+      auth: AUTH.manager,
+      body: {},
+    });
+    assert.equal(activated.status, 201);
+    assert.equal(activated.data.IsActiveEntity, true);
+    assert.equal(activated.data.status, 'Draft');
+
+    // Manager submits active review
+    const submitted = await api('POST', `/PerformanceReviews(ID=${draftId},IsActiveEntity=true)/EmployeeService.submit`, {
+      auth: AUTH.manager,
+      body: {},
+    });
+    assert.equal(submitted.status, 200);
+    assert.equal(submitted.data.status, 'Submitted');
+
+    // Manager cannot complete (HRAdmin only)
+    const mgrComplete = await api('POST', `/PerformanceReviews(ID=${draftId},IsActiveEntity=true)/EmployeeService.complete`, {
+      auth: AUTH.manager,
+      body: {},
+    });
+    assert.equal(mgrComplete.status, 403);
+
+    // Submitted review cannot be edited via draftEdit or deleted
+    const editSubmitted = await api('POST', `/PerformanceReviews(ID=${draftId},IsActiveEntity=true)/EmployeeService.draftEdit`, {
+      auth: AUTH.manager,
+      body: { PreserveChanges: true },
+    });
+    assert.equal(editSubmitted.status, 409);
+
+    const deleteSubmitted = await api('DELETE', `/PerformanceReviews(ID=${draftId},IsActiveEntity=true)`, {
+      auth: AUTH.hr,
+    });
+    assert.equal(deleteSubmitted.status, 409);
+
+    // Invalid rating rejected immediately on draft CREATE, and submit on draft returns 409 (not 501)
+    const badDraft = await api('POST', '/PerformanceReviews', {
+      auth: AUTH.manager,
+      body: { employee_ID: MAYA_ID, reviewer_ID: AARAV_ID, period: '2027-Q1', rating: 9 },
+    });
+    assert.equal(badDraft.status, 400);
+
+    const validDraft2 = await api('POST', '/PerformanceReviews', {
+      auth: AUTH.manager,
+      body: { employee_ID: MAYA_ID, reviewer_ID: AARAV_ID, period: '2027-Q1', rating: 4 },
+    });
+    assert.equal(validDraft2.status, 201);
+    const submitDraft = await api('POST', `/PerformanceReviews(ID=${validDraft2.data.ID},IsActiveEntity=false)/EmployeeService.submit`, {
+      auth: AUTH.manager,
+      body: {},
+    });
+    assert.equal(submitDraft.status, 409);
+
+    // Draft-aware list query returns the unsaved draft alongside active reviews
+    const draftList = await api(
+      'GET',
+      '/PerformanceReviews?$filter=(IsActiveEntity%20eq%20false%20or%20SiblingEntity/IsActiveEntity%20eq%20null)&$orderby=period%20desc',
+      { auth: AUTH.manager }
+    );
+    assert.equal(draftList.status, 200);
+    assert.ok(draftList.data.value.some((r) => r.ID === validDraft2.data.ID && r.IsActiveEntity === false));
+
+    // HRAdmin completes review and emits ReviewCompleted
+    const completed = await api('POST', `/PerformanceReviews(ID=${draftId},IsActiveEntity=true)/EmployeeService.complete`, {
+      auth: AUTH.hr,
+      body: {},
+    });
+    assert.equal(completed.status, 200);
+    assert.equal(completed.data.status, 'Completed');
+    assert.equal(completed.data.statusCriticality, 3);
+
+    const revEvt = emittedEvents.find((e) => e.event === 'ReviewCompleted' && e.data.reviewId === draftId);
+    assert.ok(revEvt, 'expected ReviewCompleted domain event');
+    assert.equal(revEvt.data.rating, 5);
+  });
+
+  it('supports HRAdmin bulk CSV import with partial success and server-side OData pagination', async () => {
+    const csv = [
+      'employeeId,firstName,lastName,email,role,hireDate,salary,departmentCode',
+      'EMP-8001,Kiran,Nair,kiran.nair@example.com,"Cloud, Architect",2026-04-01,142000,ENG',
+      'EMP-8001,Dup,Row,dup.row@example.com,Engineer,2026-04-02,90000,ENG',
+      'EMP-8002,Bad,Email,not-an-email,Analyst,2026-04-03,80000,FIN',
+      'EMP-8003,Bad,Dept,bad.dept@example.com,Analyst,2026-04-04,80000,NOPE',
+      'EMP-8004,Priya,Das,priya.das@example.com,Product Manager,2026-04-05,118000,HR',
+      'EMP-8005,Extra,Col,extra.col@example.com,Dev,2026-04-06,90000,ENG,UNEXPECTED',
+    ].join('\n');
+
+    const mgrRes = await api('POST', '/importEmployeesCsv', { auth: AUTH.manager, body: { csv } });
+    assert.equal(mgrRes.status, 403);
+
+    const res = await api('POST', '/importEmployeesCsv', { auth: AUTH.hr, body: { csv } });
+    assert.equal(res.status, 200);
+    assert.equal(res.data.totalRows, 6);
+    assert.equal(res.data.importedCount, 2);
+    assert.equal(res.data.skippedCount, 4);
+    assert.equal(res.data.errors.length, 4);
+
+    // Filtered employee pagination query with %20-encoded spaces (matches dashboard buildEmployeesPageUrl)
+    const filteredPage = await api(
+      'GET',
+      "/Employees?$orderby=employeeId&$count=true&$top=10&$skip=0&$filter=(contains(employeeId,'EMP')%20or%20contains(fullName,'EMP'))",
+      { auth: AUTH.employee }
+    );
+    assert.equal(filteredPage.status, 200);
+    assert.ok(filteredPage.data.value.length >= 2);
+
+    // Server-side pagination ($top, $skip, $count=true)
+    const page1 = await api('GET', '/Employees?$orderby=employeeId&$count=true&$top=3&$skip=0', { auth: AUTH.employee });
+    assert.equal(page1.status, 200);
+    assert.equal(page1.data.value.length, 3);
+    assert.ok(page1.data['@odata.count'] >= 7);
+
+    const page2 = await api('GET', '/Employees?$orderby=employeeId&$count=true&$top=3&$skip=3', { auth: AUTH.employee });
+    assert.equal(page2.status, 200);
+    assert.equal(page2.data.value.length, 3);
+    assert.notEqual(page1.data.value[0].employeeId, page2.data.value[0].employeeId);
   });
 });

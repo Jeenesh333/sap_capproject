@@ -2,6 +2,20 @@
 
 All notable changes to this repository are documented in this file.
 
+## [2.0.0] - 2027-01-02
+
+### Added
+- `EMS`: Organization hierarchy (`Employees.manager` self-association, `directReports`), pure helper `EMS/srv/lib/org.js` (cycle detection + depth-first `buildOrgTree`), `orgChart()` OData V4 function, cycle blocking (`400`/`409`), and automatic direct-report reassignment on `terminate`.
+- `EMS`: Optimistic concurrency via `@odata.etag` on `modifiedAt` for `Departments`, `Employees`, and `LeaveRequests` (`428 Precondition Required` / `412 Precondition Failed`), wired with `If-Match` headers across dashboard mutations and integration tests.
+- `EMS`: Draft-enabled `PerformanceReviews` entity (`@odata.draft.enabled`, `Draft → Submitted → Completed`, `submit`/`complete` bound actions with `@Core.OperationAvailable`, `ReviewCompleted` post-commit domain event, `AuditLogs` entries, and Fiori annotations).
+- `EMS`: Bulk CSV import (`EMS/srv/lib/csv-import.js`, `importEmployeesCsv` `HRAdmin` action) with RFC 4180 parsing, 200-row cap, header/field/department/duplicate validation, partial success report, and `BULK_IMPORTED` audit entry.
+- `EMS`: Multi-entity Fiori Elements V4 routing (`Employees`, `Departments`, `LeaveRequests`, `PerformanceReviews`) in `manifest.json` and SAP Horizon-style tile hub at `EMS/app/launchpad.html`.
+- `EMS`: Upgraded portal dashboard (`EMS/app/index.html`) with server-side OData V4 pagination (`$top`, `$skip`, `$count=true`, debounced `$filter`), **Bulk Import CSV** modal (template download + file upload), **Org Chart** tab, **Performance Reviews (Draft)** tab, **Analytics & Conflicts** tab with pure inline SVG charts (payroll vs. budget bars + status donut), `Home`/`End` keyboard tab nav, and `min="0.01"` on `import-salary`.
+- `docs/interview-guide.md` mapping every implemented pattern, trade-off, and BTP upgrade path directly to interview Q&A.
+
+### Changed
+- `EMS`: bumped `EMS/package.json`, `EMS/mta.yaml`, and `manifest.json` to `2.0.0`, regenerated `EMS/docs/EmployeeService.openapi3.json`, and updated `README.md`, `EMS/README.md`, and `docs/architecture.md`.
+
 ## [1.7.0] - 2027-01-02
 
 ### Added
