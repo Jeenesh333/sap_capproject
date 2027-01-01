@@ -1202,4 +1202,37 @@ describe('EMS EmployeeService API', () => {
     assert.equal(page2.data.value.length, 3);
     assert.notEqual(page1.data.value[0].employeeId, page2.data.value[0].employeeId);
   });
+
+  it('serves live-compatible Northwind externalCustomers and HRAdmin syncNorthwindEmployees', async () => {
+    const empDeny = await api('GET', '/externalCustomers(top=5,skip=0,search=\'\')', { auth: AUTH.employee });
+    assert.equal(empDeny.status, 403);
+
+    const mgrCust = await api('GET', '/externalCustomers(top=2,skip=0,search=\'\')', { auth: AUTH.manager });
+    assert.equal(mgrCust.status, 200);
+    assert.equal(mgrCust.data.source, 'mock');
+    assert.equal(mgrCust.data.totalCount, 4);
+    assert.equal(mgrCust.data.items.length, 2);
+
+    const mgrSync = await api('POST', '/syncNorthwindEmployees', {
+      auth: AUTH.manager,
+      body: { defaultDepartment_ID: ENG_ID, defaultSalary: 88000 },
+    });
+    assert.equal(mgrSync.status, 403);
+
+    const badSalary = await api('POST', '/syncNorthwindEmployees', {
+      auth: AUTH.hr,
+      body: { defaultDepartment_ID: ENG_ID, defaultSalary: 0 },
+    });
+    assert.equal(badSalary.status, 400);
+
+    // NW-1, NW-2, NW-3 were already imported by the earlier Northwind test -> idempotent skip!
+    const syncRes = await api('POST', '/syncNorthwindEmployees', {
+      auth: AUTH.hr,
+      body: { defaultDepartment_ID: ENG_ID, defaultSalary: 88000 },
+    });
+    assert.equal(syncRes.status, 200);
+    assert.equal(syncRes.data.totalRemote, 3);
+    assert.equal(syncRes.data.importedCount, 0);
+    assert.equal(syncRes.data.skippedCount, 3);
+  });
 });

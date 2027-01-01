@@ -7,6 +7,8 @@ const {
   buildSyntheticEmail,
   fetchNorthwindEmployees,
   fetchNorthwindEmployee,
+  fetchNorthwindCustomers,
+  mapNorthwindCustomer,
 } = require('../srv/lib/northwind');
 
 describe('EMS srv/lib/northwind', () => {
@@ -205,5 +207,41 @@ describe('EMS srv/lib/northwind', () => {
         }),
       (err) => err instanceof NorthwindError && err.status === 502 && /timed out/i.test(err.message)
     );
+  });
+
+  it('fetches, filters, and paginates Northwind customers in mock and live modes', async () => {
+    const mocked = await fetchNorthwindCustomers({ mock: true, top: 2, skip: 0, search: '' });
+    assert.equal(mocked.source, 'mock');
+    assert.equal(mocked.totalCount, 4);
+    assert.equal(mocked.items.length, 2);
+
+    const filtered = await fetchNorthwindCustomers({ mock: true, search: 'berlin' });
+    assert.equal(filtered.totalCount, 1);
+    assert.equal(filtered.items[0].customerId, 'ALFKI');
+
+    let capturedUrl;
+    const live = await fetchNorthwindCustomers({
+      mock: false,
+      top: 5,
+      skip: 10,
+      search: "O'Hara",
+      fetchImpl: async (url) => {
+        capturedUrl = String(url);
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            '@odata.count': 91,
+            value: [{ CustomerID: 'ALFKI', CompanyName: 'Alfreds', ContactName: 'Maria', City: 'Berlin', Country: 'Germany', Phone: '030' }],
+          }),
+        };
+      },
+    });
+    assert.equal(live.source, 'live');
+    assert.equal(live.totalCount, 91);
+    assert.match(capturedUrl, /\$top=5/);
+    assert.match(capturedUrl, /\$skip=10/);
+    assert.match(capturedUrl, /O''Hara/);
+    assert.throws(() => mapNorthwindCustomer({}), (err) => err instanceof NorthwindError && err.status === 502);
   });
 });

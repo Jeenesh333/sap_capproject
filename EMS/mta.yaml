@@ -6,7 +6,7 @@
 #      are subaccount-global; suffix them per space if deploying to multiple spaces in one subaccount.
 _schema-version: "3.2"
 ID: ems
-version: 2.0.0
+version: 2.1.0
 description: "Employee Management System (SAP CAP v9) — BTP Cloud Foundry deployment template"
 
 parameters:

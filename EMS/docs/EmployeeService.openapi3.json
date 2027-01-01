@@ -4932,6 +4932,71 @@
         }
       }
     },
+    "/externalCustomers": {
+      "get": {
+        "summary": "Invokes function externalCustomers",
+        "tags": [
+          "Service Operations"
+        ],
+        "parameters": [
+          {
+            "required": false,
+            "in": "query",
+            "name": "@top",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "nullable": true,
+              "default": "null"
+            }
+          },
+          {
+            "required": false,
+            "in": "query",
+            "name": "@skip",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "nullable": true,
+              "default": "null"
+            }
+          },
+          {
+            "required": false,
+            "in": "query",
+            "name": "@search",
+            "description": "String value needs to be enclosed in single quotes",
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "nullable": true,
+              "pattern": "^(null|'([^']|'')*')$",
+              "default": "null"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/EmployeeService.ExternalCustomersPage"
+                    }
+                  ],
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/error"
+          }
+        }
+      }
+    },
     "/externalEmployees": {
       "get": {
         "summary": "Invokes function externalEmployees",
@@ -5196,6 +5261,70 @@
           },
           "4XX": {
             "$ref": "#/components/responses/error"
+          }
+        }
+      }
+    },
+    "/syncNorthwindEmployees": {
+      "post": {
+        "summary": "Invokes action syncNorthwindEmployees",
+        "tags": [
+          "Service Operations"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/EmployeeService.NorthwindSyncResult"
+                    }
+                  ],
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/error"
+          }
+        },
+        "requestBody": {
+          "description": "Action parameters",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "defaultDepartment_ID": {
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "01234567-89ab-cdef-0123-456789abcdef",
+                    "nullable": true
+                  },
+                  "defaultSalary": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "format": "decimal",
+                        "multipleOf": 0.01,
+                        "maximum": 99999999.99,
+                        "minimum": -99999999.99
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "example": 0,
+                    "x-sap-precision": 10,
+                    "x-sap-scale": 2,
+                    "nullable": true
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -6313,6 +6442,74 @@
           }
         }
       },
+      "EmployeeService.ExternalCustomer": {
+        "title": "ExternalCustomer",
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "maxLength": 16,
+            "nullable": true
+          },
+          "companyName": {
+            "type": "string",
+            "maxLength": 120,
+            "nullable": true
+          },
+          "contactName": {
+            "type": "string",
+            "maxLength": 80,
+            "nullable": true
+          },
+          "contactTitle": {
+            "type": "string",
+            "maxLength": 80,
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 60,
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 60,
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40,
+            "nullable": true
+          }
+        }
+      },
+      "EmployeeService.ExternalCustomersPage": {
+        "title": "ExternalCustomersPage",
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "maxLength": 16,
+            "nullable": true
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/EmployeeService.ExternalCustomer"
+                }
+              ],
+              "nullable": true
+            }
+          }
+        }
+      },
       "EmployeeService.ExternalEmployee": {
         "title": "ExternalEmployee",
         "type": "object",
@@ -6702,6 +6899,32 @@
           "reviewerNote": {
             "type": "string",
             "maxLength": 200,
+            "nullable": true
+          }
+        }
+      },
+      "EmployeeService.NorthwindSyncResult": {
+        "title": "NorthwindSyncResult",
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "maxLength": 16,
+            "nullable": true
+          },
+          "totalRemote": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "importedCount": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "skippedCount": {
+            "type": "integer",
+            "format": "int32",
             "nullable": true
           }
         }

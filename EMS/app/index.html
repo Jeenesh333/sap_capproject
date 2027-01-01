@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f4f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
   <title>EMS — Employee Management System</title>
   <style>
     :root {
@@ -409,6 +411,7 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      overscroll-behavior: contain;
       transform: translate3d(calc(100% + 2rem), 0, 0);
       will-change: transform;
       touch-action: pan-y;
@@ -542,6 +545,7 @@
     .cmd-list {
       max-block-size: min(360px, 55vh);
       overflow-y: auto;
+      overscroll-behavior: contain;
       padding: 0.4rem;
       margin: 0;
       list-style: none;
@@ -678,6 +682,24 @@
       margin-block-end: 1.25rem;
     }
 
+    .skip-link {
+      position: fixed;
+      top: -100px;
+      left: 1rem;
+      z-index: 100;
+      background: var(--accent);
+      color: #fff;
+      padding: 0.5rem 0.9rem;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      text-decoration: none;
+      transition: top 140ms var(--ease-out);
+    }
+    .skip-link:focus { top: 0.75rem; }
+
+    h1, h2, h3 { text-wrap: balance; }
+    button, a, select, [role="tab"] { touch-action: manipulation; }
+
     .kpi-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -687,7 +709,36 @@
       display: flex;
       flex-direction: column;
       gap: 0.35rem;
+      animation: kpiReveal 320ms var(--ease-out) backwards;
     }
+    .kpi-card:nth-child(2) { animation-delay: 45ms; }
+    .kpi-card:nth-child(3) { animation-delay: 90ms; }
+    .kpi-card:nth-child(4) { animation-delay: 135ms; }
+    @keyframes kpiReveal {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .nw-status-card {
+      margin-block-end: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding: 0.85rem 1.15rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      font-size: 0.875rem;
+    }
+
+    .chart-bar-group {
+      transition: opacity 150ms var(--ease-out);
+      cursor: default;
+    }
+    svg:hover .chart-bar-group:not(:hover) { opacity: 0.55; }
 
     .kpi-top {
       display: flex;
@@ -999,6 +1050,7 @@
       overflow-x: auto;
       max-inline-size: 100%;
       container-type: inline-size;
+      overscroll-behavior: contain;
     }
 
     table {
@@ -1314,6 +1366,7 @@
   </style>
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
   <div class="app-shell">
     <aside class="sidebar" aria-label="Primary navigation">
       <div class="sidebar-brand">
@@ -1418,7 +1471,7 @@
         </div>
       </header>
 
-      <main>
+      <main id="main-content" tabindex="-1">
         <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
 
         <section aria-label="Summary metrics" class="kpi-grid" id="kpi-grid">
@@ -1644,6 +1697,13 @@
       </section>
 
       <section role="tabpanel" id="panel-analytics" aria-labelledby="tab-analytics" hidden>
+        <div class="nw-status-card" id="nw-status-card">
+          <div>
+            <strong>Northwind OData V4 live feed</strong>
+            <div class="muted" id="nw-live-meta">Checking live Northwind service…</div>
+          </div>
+          <span class="badge badge-muted" id="nw-live-badge">Checking…</span>
+        </div>
         <div class="charts-grid">
           <div class="chart-card">
             <h3>Department Payroll vs Budget</h3>
@@ -1698,17 +1758,18 @@
       </section>
 
       <section role="tabpanel" id="panel-external" aria-labelledby="tab-external" hidden>
-        <div class="panel-card">
+        <div class="panel-card" style="margin-block-end: 1rem;">
           <div class="panel-toolbar">
-            <h2>External Directory (Northwind OData V4)</h2>
+            <h2>External Employees (Northwind OData V4)</h2>
             <div class="actions-row">
+              <button type="button" class="btn btn-primary" id="sync-all-nw-btn" hidden>Sync All Missing</button>
               <button type="button" class="btn" id="refresh-external-btn">Load / Refresh</button>
             </div>
           </div>
-          <p class="muted" id="external-status" role="status" aria-live="polite">Read-only preview from Northwind OData V4. Click "Load / Refresh" to fetch live records.</p>
+          <p class="muted panel-status" id="external-status" role="status" aria-live="polite">Live read-only feed from Northwind OData V4.</p>
           <div tabindex="0" role="region" aria-labelledby="external-caption" class="table-wrapper">
             <table>
-              <caption id="external-caption">External Northwind employees (HRAdmin can import into local EMS)</caption>
+              <caption id="external-caption">External Northwind employees (HRAdmin can import individually or sync all missing)</caption>
               <thead>
                 <tr>
                   <th>External ID</th>
@@ -1722,6 +1783,43 @@
               </thead>
               <tbody id="external-tbody"></tbody>
             </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>Partner Directory (Live Northwind Customers)</h2>
+          </div>
+          <search aria-label="Search Northwind customers">
+            <div class="filter-bar">
+              <div class="filter-field">
+                <label for="nw-cust-search">Search partners</label>
+                <input id="nw-cust-search" type="search" autocomplete="off" spellcheck="false" placeholder="Company, city, or country…">
+              </div>
+              <span class="muted" id="nw-cust-status" role="status" aria-live="polite">Ready to query Northwind Customers.</span>
+            </div>
+          </search>
+          <div tabindex="0" role="region" aria-labelledby="nw-cust-caption" class="table-wrapper">
+            <table>
+              <caption id="nw-cust-caption">Dynamic read-only partner directory fetched directly from Northwind OData V4</caption>
+              <thead>
+                <tr>
+                  <th>Customer ID</th>
+                  <th>Company</th>
+                  <th>Contact</th>
+                  <th>Location</th>
+                  <th>Phone</th>
+                </tr>
+              </thead>
+              <tbody id="nw-cust-tbody"></tbody>
+            </table>
+          </div>
+          <div class="pagination-bar" aria-label="Northwind customers pagination">
+            <span id="nw-cust-page-info" class="muted">Showing 0 of 0</span>
+            <div class="actions-row">
+              <button type="button" class="btn btn-sm" id="nw-cust-prev-btn">Prev</button>
+              <button type="button" class="btn btn-sm" id="nw-cust-next-btn">Next</button>
+            </div>
           </div>
         </div>
       </section>
@@ -2001,7 +2099,7 @@
   <dialog class="cmd-palette" id="cmd-palette" closedby="any" aria-label="Quick command palette">
     <div class="cmd-input-wrap">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      <input id="cmd-input" type="search" placeholder="Jump to view, employee, role, or action..." autocomplete="off">
+      <input id="cmd-input" type="search" autocomplete="off" spellcheck="false" placeholder="Jump to view, employee, role, or action…">
       <span class="cmd-kbd">Esc</span>
     </div>
     <ul class="cmd-list" id="cmd-list" role="listbox"></ul>
@@ -2025,6 +2123,11 @@
       upcoming: [],
       external: [],
       externalLoaded: false,
+      nwCustomers: [],
+      nwCustCount: 0,
+      nwCustSkip: 0,
+      nwCustPageSize: 10,
+      nwCustSource: '',
     };
 
     const $ = (id) => document.getElementById(id);
@@ -2588,14 +2691,19 @@
           const y = i * rowH + 10;
           const bW = Math.round((Number(s.budget || 0) / maxVal) * 260);
           const pW = Math.round((Number(s.totalSalary || 0) / maxVal) * 260);
+          const grp = svgEl('g', { class: 'chart-bar-group' });
+          const tip = svgEl('title');
+          tip.textContent = `${s.departmentCode} (${s.departmentName}): ${fmtMoney(s.totalSalary)} of ${fmtMoney(s.budget)} (${Number(s.budgetUtilizationPct).toFixed(1)}%)`;
+          grp.append(tip);
           const label = svgEl('text', { x: 4, y: y + 14, fill: 'currentColor', 'font-size': 12, 'font-weight': 600 });
           label.textContent = s.departmentCode;
-          svg.append(label);
-          svg.append(svgEl('rect', { x: 56, y: y + 2, width: bW, height: 14, rx: 3, fill: '#94a3b8', opacity: 0.45 }));
-          svg.append(svgEl('rect', { x: 56, y: y + 6, width: pW, height: 10, rx: 2, fill: Number(s.budgetUtilizationPct) > 90 ? '#dc2626' : '#0064d9' }));
+          grp.append(label);
+          grp.append(svgEl('rect', { x: 56, y: y + 2, width: bW, height: 14, rx: 3, fill: '#94a3b8', opacity: 0.4 }));
+          grp.append(svgEl('rect', { x: 56, y: y + 6, width: pW, height: 10, rx: 2, fill: Number(s.budgetUtilizationPct) > 90 ? '#dc2626' : '#0b5fd7' }));
           const pct = svgEl('text', { x: 326, y: y + 14, fill: 'currentColor', 'font-size': 11 });
           pct.textContent = `${Number(s.budgetUtilizationPct).toFixed(1)}%`;
-          svg.append(pct);
+          grp.append(pct);
+          svg.append(grp);
         });
         budgetHost.replaceChildren(svg);
       }
@@ -2695,7 +2803,7 @@
       const canImport = state.user === 'hr';
 
       if (errorMessage) {
-        statusEl.className = 'status-error-text';
+        statusEl.className = 'status-error-text panel-status';
         statusEl.textContent = `Could not load Northwind directory: ${errorMessage}`;
         const tr = document.createElement('tr');
         const td = document.createElement('td');
@@ -2708,7 +2816,7 @@
       }
 
       if (!rows.length) {
-        statusEl.className = 'muted';
+        statusEl.className = 'muted panel-status';
         statusEl.textContent = state.externalLoaded
           ? 'No employees returned by Northwind OData V4.'
           : 'Read-only preview from Northwind OData V4. Click "Load / Refresh" to fetch live records.';
@@ -2722,7 +2830,7 @@
         return;
       }
 
-      statusEl.className = 'muted';
+      statusEl.className = 'muted panel-status';
       statusEl.textContent = `Loaded ${rows.length} record(s) from Northwind OData V4.`;
       tbody.replaceChildren(...rows.map((emp) => {
         const tr = document.createElement('tr');
@@ -2768,6 +2876,105 @@
       $('import-dialog').showModal();
     }
 
+    function renderNwCustomers(errorMessage = '') {
+      const tbody = $('nw-cust-tbody');
+      const statusEl = $('nw-cust-status');
+      const infoEl = $('nw-cust-page-info');
+      $('nw-cust-prev-btn').disabled = state.nwCustSkip <= 0;
+      $('nw-cust-next-btn').disabled = state.nwCustSkip + state.nwCustPageSize >= state.nwCustCount;
+
+      if (errorMessage) {
+        statusEl.textContent = `Northwind Customers unavailable: ${errorMessage}`;
+        infoEl.textContent = 'Showing 0 of 0';
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5; td.className = 'muted'; td.textContent = 'Failed to fetch live Northwind Customers.';
+        tr.append(td); tbody.replaceChildren(tr);
+        return;
+      }
+
+      const start = state.nwCustCount === 0 ? 0 : state.nwCustSkip + 1;
+      const end = Math.min(state.nwCustSkip + state.nwCustomers.length, state.nwCustCount);
+      infoEl.textContent = `Showing ${start}–${end} of ${state.nwCustCount}`;
+      statusEl.textContent = state.nwCustSource
+        ? `Source: ${state.nwCustSource === 'live' ? 'Live Northwind OData V4' : 'Local mock fixture'} (${state.nwCustCount} partner(s))`
+        : 'Ready to query Northwind Customers.';
+
+      if (!state.nwCustomers.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5; td.className = 'muted'; td.textContent = 'No matching Northwind customers.';
+        tr.append(td); tbody.replaceChildren(tr);
+        return;
+      }
+
+      tbody.replaceChildren(...state.nwCustomers.map((c) => {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        const idSpan = document.createElement('span');
+        idSpan.className = 'id-chip';
+        idSpan.textContent = c.customerId;
+        th.append(idSpan); tr.append(th);
+        tr.append(makeCell(c.companyName, 'Company'));
+        tr.append(makeCell(c.contactName ? `${c.contactName}${c.contactTitle ? ` (${c.contactTitle})` : ''}` : '—', 'Contact'));
+        tr.append(makeCell([c.city, c.country].filter(Boolean).join(', ') || '—', 'Location'));
+        tr.append(makeCell(c.phone || '—', 'Phone'));
+        return tr;
+      }));
+    }
+
+    let nwCustSeq = 0;
+    async function loadNwCustomers() {
+      if (state.user === 'employee') return;
+      const seq = ++nwCustSeq;
+      const search = $('nw-cust-search').value.trim();
+      const safeSearch = encodeURIComponent(search.replace(/'/g, "''"));
+      $('nw-cust-status').textContent = 'Loading Northwind Customers…';
+      try {
+        const res = await api(
+          'GET',
+          `/externalCustomers(top=${state.nwCustPageSize},skip=${state.nwCustSkip},search='${safeSearch}')`
+        );
+        if (seq !== nwCustSeq) return;
+        state.nwCustomers = res.items || [];
+        state.nwCustCount = Number(res.totalCount || 0);
+        state.nwCustSource = res.source || 'live';
+        renderNwCustomers();
+      } catch (err) {
+        if (seq !== nwCustSeq) return;
+        state.nwCustomers = [];
+        state.nwCustCount = 0;
+        renderNwCustomers(err.message);
+      }
+    }
+
+    async function probeNorthwindStatus() {
+      const meta = $('nw-live-meta');
+      const badge = $('nw-live-badge');
+      if (state.user === 'employee') {
+        meta.textContent = 'Switch dev user to manager or hr to view live Northwind metrics.';
+        badge.className = 'badge badge-muted';
+        badge.textContent = 'Restricted';
+        return;
+      }
+      try {
+        const [emps, custs] = await Promise.all([
+          api('GET', '/externalEmployees()'),
+          api('GET', "/externalCustomers(top=1,skip=0,search='')"),
+        ]);
+        const empList = emps.value || [];
+        const imported = empList.filter((e) => e.alreadyImported).length;
+        const src = custs.source === 'mock' ? 'Mock' : 'Live';
+        meta.textContent = `${empList.length} external employees (${imported} synced) · ${custs.totalCount} live partner companies from services.odata.org`;
+        badge.className = `badge ${custs.source === 'mock' ? 'badge-warn' : 'badge-ok'}`;
+        badge.textContent = `${src} · Connected`;
+      } catch (err) {
+        meta.textContent = `Northwind unreachable: ${err.message}`;
+        badge.className = 'badge badge-danger';
+        badge.textContent = 'Offline';
+      }
+    }
+
     let externalSeq = 0;
 
     async function loadExternal() {
@@ -2777,9 +2984,12 @@
       const statusEl = $('external-status');
       btn.disabled = true;
       btn.setAttribute('aria-busy', 'true');
-      statusEl.textContent = 'Loading from Northwind OData V4...';
+      statusEl.textContent = 'Loading from Northwind OData V4…';
       try {
-        const res = await api('GET', '/externalEmployees()');
+        const [res] = await Promise.all([
+          api('GET', '/externalEmployees()'),
+          loadNwCustomers(),
+        ]);
         if (seq !== externalSeq) return;
         state.external = res.value || [];
         state.externalLoaded = true;
@@ -2869,6 +3079,7 @@
       // Update role-gated UI immediately so stale privileged rows/buttons never linger on switch or error
       $('new-employee-btn').hidden = user !== 'hr';
       $('bulk-import-btn').hidden = user !== 'hr';
+      $('sync-all-nw-btn').hidden = user !== 'hr';
       $('export-csv-btn').hidden = user === 'employee';
       $('new-review-btn').hidden = user === 'employee';
       $('tab-external').hidden = user === 'employee';
@@ -2952,6 +3163,7 @@
         renderReviews();
         renderAnalytics();
         renderKpis();
+        probeNorthwindStatus();
 
         if (user === 'hr') {
           const [audit, history] = await Promise.all([
@@ -3380,6 +3592,42 @@
 
     $('refresh-external-btn').addEventListener('click', () => loadExternal());
 
+    let nwCustDebounce = null;
+    $('nw-cust-search').addEventListener('input', () => {
+      clearTimeout(nwCustDebounce);
+      nwCustDebounce = setTimeout(() => { state.nwCustSkip = 0; loadNwCustomers(); }, 220);
+    });
+    $('nw-cust-prev-btn').addEventListener('click', () => {
+      state.nwCustSkip = Math.max(0, state.nwCustSkip - state.nwCustPageSize);
+      loadNwCustomers();
+    });
+    $('nw-cust-next-btn').addEventListener('click', () => {
+      state.nwCustSkip += state.nwCustPageSize;
+      loadNwCustomers();
+    });
+
+    $('sync-all-nw-btn').addEventListener('click', async () => {
+      const btn = $('sync-all-nw-btn');
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = 'Syncing…';
+      try {
+        const deptId = state.departments[0]?.ID || null;
+        const res = await api('POST', '/syncNorthwindEmployees', {
+          defaultDepartment_ID: deptId,
+          defaultSalary: 88000,
+        });
+        showStatus(`Northwind sync complete: ${res.importedCount} imported, ${res.skippedCount} already present.`, 'success');
+        await loadAll();
+        await loadExternal();
+      } catch (err) {
+        showStatus(`Northwind sync failed: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sync All Missing';
+      }
+    });
+
     $('import-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const submitBtn = e.target.querySelector('button[type="submit"]');
@@ -3765,6 +4013,7 @@
       }
       cmdList.replaceChildren(...cmdItems.map((item, i) => {
         const li = document.createElement('li');
+        li.id = `cmd-opt-${i}`;
         li.className = 'cmd-item';
         li.setAttribute('role', 'option');
         li.setAttribute('aria-selected', String(i === cmdActiveIdx));
@@ -3774,6 +4023,13 @@
         li.addEventListener('click', () => { cmdPalette.close(); item.run(); });
         return li;
       }));
+      if (cmdItems.length) {
+        cmdInput.setAttribute('aria-activedescendant', `cmd-opt-${cmdActiveIdx}`);
+        const activeEl = $(`cmd-opt-${cmdActiveIdx}`);
+        if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+      } else {
+        cmdInput.removeAttribute('aria-activedescendant');
+      }
     }
 
     function openCommandPalette() {

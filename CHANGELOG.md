@@ -2,6 +2,19 @@
 
 All notable changes to this repository are documented in this file.
 
+## [2.1.0] - 2027-01-02
+
+### Added
+- `EMS`: Live **Northwind Customers** partner directory (`externalCustomers(top, skip, search)`) with search and pagination (`91` live records from `services.odata.org`), plus idempotent **`HRAdmin` `syncNorthwindEmployees`** one-click batch sync (`NORTHWIND_BULK_SYNC` audit entry).
+- `EMS`: Live Northwind connection status card on **Analytics & Conflicts** (non-blocking, honest `Offline` badge if unreachable).
+- `EMS`: Full **UI/UX redesign** (`EMS/app/index.html`, `EMS/app/launchpad.html`): 224px persistent sidebar rail with inline SVG icons, translucent sticky top bar, Light/Dark theme toggle, initials avatars, budget utilization progress bars, toast notifications, and **Apple-inspired fluid interactions** (spring-animated active sidebar pill, drag-to-dismiss Employee Inspector slide-over sheet with momentum projection & rubber-banding, trigger-anchored dialogs, and `⌘K`/`Ctrl+K` Quick jump palette with single-`Escape` close).
+- `EMS`: Vercel Web Interface Guidelines & accessibility polish (`theme-color` meta tags, skip link, `overscroll-behavior: contain`, `touch-action: manipulation`, `text-wrap: balance`, `aria-activedescendant`, `scrollIntoView`, typographic `…`, staggered KPI reveal, SVG chart hover emphasis).
+- Fresh v2.1.0 screenshots: `docs/screenshots/ems-dashboard.png`, `docs/screenshots/ems-inspector.png`, and `docs/screenshots/ems-northwind.png`.
+
+### Changed
+- Upgraded to **SAP CAP v10** (`@sap/cds@^10.2.3`, `@sap/cds-dk@^10.2.2`), **Express 5** (`^5.3.0`), **`@cap-js/sqlite` v3** (`^3.1.3`), **`@eslint/js` v10** (`^10.0.1`), and GitHub Actions `v7` (fixing CAP v10 `after('CREATE')` `{ affected }` response handling).
+- Regenerated `EMS/docs/EmployeeService.openapi3.json` and updated `README.md`.
+
 ## [2.0.0] - 2027-01-02
 
 ### Added
