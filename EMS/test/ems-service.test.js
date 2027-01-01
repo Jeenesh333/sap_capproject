@@ -21,6 +21,7 @@ let server;
 let rootUrl;
 let baseUrl;
 let createdEmployeeId;
+let prevNorthwindMock;
 const emittedEvents = [];
 
 async function api(method, urlPath, { body, auth } = {}) {
@@ -41,6 +42,8 @@ async function api(method, urlPath, { body, auth } = {}) {
 
 describe('EMS EmployeeService API', () => {
   before(async () => {
+    prevNorthwindMock = process.env.NORTHWIND_MOCK;
+    process.env.NORTHWIND_MOCK = 'true';
     process.chdir(PROJECT_ROOT);
     cds.root = PROJECT_ROOT;
     cds.env.server.shutdown_on_uncaught_errors = false;
@@ -60,6 +63,8 @@ describe('EMS EmployeeService API', () => {
   });
 
   after(async () => {
+    if (prevNorthwindMock === undefined) delete process.env.NORTHWIND_MOCK;
+    else process.env.NORTHWIND_MOCK = prevNorthwindMock;
     if (server) {
       await new Promise((resolve) => server.close(resolve));
     }
@@ -785,5 +790,137 @@ describe('EMS EmployeeService API', () => {
     assert.equal(lines[0], 'employeeId,fullName,email,role,departmentCode,status,hireDate,salary,currency');
     assert.ok(lines.some((line) => line.startsWith('EMP-1001,Aarav Sharma,')));
     assert.ok(lines.some((line) => line.includes('"\'=CMD() Tester"') && line.includes('"QA, Lead"')));
+  });
+
+  it('exposes Northwind externalEmployees and HRAdmin importNorthwindEmployee workflow', async () => {
+    // RBAC: Employee cannot list external directory; Manager cannot import
+    const empList = await api('GET', '/externalEmployees()', { auth: AUTH.employee });
+    assert.equal(empList.status, 403);
+
+    const empImport = await api('POST', '/importNorthwindEmployee', {
+      auth: AUTH.employee,
+      body: { northwindId: 1, department_ID: ENG_ID, salary: 85000 },
+    });
+    assert.equal(empImport.status, 403);
+
+    const mgrImport = await api('POST', '/importNorthwindEmployee', {
+      auth: AUTH.manager,
+      body: { northwindId: 1, department_ID: ENG_ID, salary: 85000 },
+    });
+    assert.equal(mgrImport.status, 403);
+
+    // Manager can read external directory
+    const listBefore = await api('GET', '/externalEmployees()', { auth: AUTH.manager });
+    assert.equal(listBefore.status, 200);
+    assert.ok(Array.isArray(listBefore.data.value));
+    const nancy = listBefore.data.value.find((e) => e.northwindId === 1);
+    assert.ok(nancy, 'expected Northwind employee 1 (Nancy Davolio)');
+    assert.equal(nancy.fullName, 'Nancy Davolio');
+    assert.equal(nancy.alreadyImported, false);
+
+    // Validation errors on import
+    const badSalary = await api('POST', '/importNorthwindEmployee', {
+      auth: AUTH.hr,
+      body: { northwindId: 1, department_ID: ENG_ID, salary: 0 },
+    });
+    assert.equal(badSalary.status, 400);
+
+    const roundingZeroSalary = await api('POST', '/importNorthwindEmployee', {
+      auth: AUTH.hr,
+      body: { northwindId: 1, department_ID: ENG_ID, salary: 0.001 },
+    });
+    assert.equal(roundingZeroSalary.status, 400);
+
+    const overflowSalary = await api('POST', '/importNorthwindEmployee', {
+      auth: AUTH.hr,
+      body: { northwindId: 1, department_ID: ENG_ID, salary: 100000000 },
+    });
+    assert.equal(overflowSalary.status, 400);
+
+    const longEmail = await api('POST', '/importNorthwindEmployee', {
+      auth: AUTH.hr,
+      body: { northwindId: 1, department_ID: ENG_ID, salary: 85000, email: `${'a'.repeat(115)}@example.com` },
+    });
+    assert.equal(longEmail.status, 400);
+
+    const oversizedId = await api('POST', '/importNorthwindEmployee', {
+      auth: AUTH.hr,
+      body: { northwindId: 10000000000000, department_ID: ENG_ID, salary: 85000 },
+    });
+    assert.equal(oversizedId.status, 400);
+
+    const badEmail = await api('POST', '/importNorthwindEmployee', {
+      auth: AUTH.hr,
+      body: { northwindId: 1, department_ID: ENG_ID, salary: 85000, email: 'not-an-email' },
+    });
+    assert.equal(badEmail.status, 400);
+
+    const badDept = await api('POST', '/importNorthwindEmployee', {
+      auth: AUTH.hr,
+      body: { northwindId: 1, department_ID: '00000000-0000-4000-8000-000000000000', salary: 85000 },
+    });
+    assert.equal(badDept.status, 400);
+
+    const missingNw = await api('POST', '/importNorthwindEmployee', {
+      auth: AUTH.hr,
+      body: { northwindId: 999, department_ID: ENG_ID, salary: 85000 },
+    });
+    assert.equal(missingNw.status, 404);
+
+    // Valid import (default synthetic email)
+    const imported = await api('POST', '/importNorthwindEmployee', {
+      auth: AUTH.hr,
+      body: { northwindId: 1, department_ID: ENG_ID, salary: 85000 },
+    });
+    assert.equal(imported.status, 200);
+    assert.equal(imported.data.employeeId, 'NW-1');
+    assert.equal(imported.data.fullName, 'Nancy Davolio');
+    assert.equal(imported.data.email, 'nancy.davolio.nw1@example.com');
+    assert.equal(imported.data.role, 'Sales Representative');
+    assert.equal(imported.data.hireDate, '1992-05-01');
+    assert.equal(imported.data.department_ID, ENG_ID);
+    assert.equal(Number(imported.data.salary), 85000);
+
+    // Duplicate import blocked with 409
+    const dup = await api('POST', '/importNorthwindEmployee', {
+      auth: AUTH.hr,
+      body: { northwindId: 1, department_ID: ENG_ID, salary: 85000 },
+    });
+    assert.equal(dup.status, 409);
+
+    // Duplicate email (case-insensitive) against existing employee blocked with 409
+    const dupEmail = await api('POST', '/importNorthwindEmployee', {
+      auth: AUTH.hr,
+      body: { northwindId: 2, department_ID: ENG_ID, salary: 95000, email: 'AARAV.SHARMA@example.com' },
+    });
+    assert.equal(dupEmail.status, 409);
+
+    // Valid import without department (unassigned) and with custom mixed-case email
+    const unassignedImport = await api('POST', '/importNorthwindEmployee', {
+      auth: AUTH.hr,
+      body: { northwindId: 2, salary: 95000, email: 'Andrew.Fuller@example.com' },
+    });
+    assert.equal(unassignedImport.status, 200);
+    assert.equal(unassignedImport.data.employeeId, 'NW-2');
+    assert.equal(unassignedImport.data.department_ID, null);
+    assert.equal(unassignedImport.data.email, 'andrew.fuller@example.com');
+
+    // Concurrent duplicate import: exactly one 200 and one 409
+    const [r1, r2] = await Promise.all([
+      api('POST', '/importNorthwindEmployee', { auth: AUTH.hr, body: { northwindId: 3, salary: 78000 } }),
+      api('POST', '/importNorthwindEmployee', { auth: AUTH.hr, body: { northwindId: 3, salary: 78000 } }),
+    ]);
+    assert.deepEqual([r1.status, r2.status].sort((a, b) => a - b), [200, 409]);
+
+    // Already-imported flag flips to true
+    const listAfter = await api('GET', '/externalEmployees()', { auth: AUTH.hr });
+    assert.equal(listAfter.status, 200);
+    const nancyAfter = listAfter.data.value.find((e) => e.northwindId === 1);
+    assert.equal(nancyAfter.alreadyImported, true);
+
+    // Audit log written
+    const audits = await api('GET', "/AuditLogs?$filter=action eq 'EMPLOYEE_IMPORTED'", { auth: AUTH.hr });
+    assert.equal(audits.status, 200);
+    assert.ok(audits.data.value.some((a) => a.details.includes('NW-1')));
   });
 });

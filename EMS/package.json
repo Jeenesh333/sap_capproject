@@ -1,6 +1,6 @@
 {
   "name": "ems",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Employee Management System built with SAP Cloud Application Programming Model (CAP).",
   "license": "MIT",
   "repository": {
@@ -27,6 +27,10 @@
   },
   "cds": {
     "requires": {
+      "Northwind": {
+        "url": "https://services.odata.org/V4/Northwind/Northwind.svc/",
+        "timeoutMs": 8000
+      },
       "[development]": {
         "auth": {
           "kind": "mocked",

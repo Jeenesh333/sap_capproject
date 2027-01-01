@@ -3270,6 +3270,126 @@
         }
       }
     },
+    "/externalEmployees": {
+      "get": {
+        "summary": "Invokes function externalEmployees",
+        "tags": [
+          "Service Operations"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Collection of ExternalEmployee",
+                  "properties": {
+                    "@count": {
+                      "$ref": "#/components/schemas/count"
+                    },
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/EmployeeService.ExternalEmployee"
+                          }
+                        ],
+                        "nullable": true
+                      }
+                    },
+                    "@nextLink": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/error"
+          }
+        }
+      }
+    },
+    "/importNorthwindEmployee": {
+      "post": {
+        "summary": "Invokes action importNorthwindEmployee",
+        "tags": [
+          "Employees"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/EmployeeService.Employees"
+                    }
+                  ],
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/error"
+          }
+        },
+        "requestBody": {
+          "description": "Action parameters",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "northwindId": {
+                    "type": "integer",
+                    "format": "int32",
+                    "nullable": true
+                  },
+                  "department_ID": {
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "01234567-89ab-cdef-0123-456789abcdef",
+                    "nullable": true
+                  },
+                  "salary": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "format": "decimal",
+                        "multipleOf": 0.01,
+                        "maximum": 99999999.99,
+                        "minimum": -99999999.99
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "example": 0,
+                    "x-sap-precision": 10,
+                    "x-sap-scale": 2,
+                    "nullable": true
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/leaveConflictsSummary": {
       "get": {
         "summary": "Invokes function leaveConflictsSummary",
@@ -4170,6 +4290,57 @@
             "items": {
               "$ref": "#/components/schemas/EmployeeService.LeaveRequests-create"
             }
+          }
+        }
+      },
+      "EmployeeService.ExternalEmployee": {
+        "title": "ExternalEmployee",
+        "type": "object",
+        "properties": {
+          "northwindId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "firstName": {
+            "type": "string",
+            "maxLength": 60,
+            "nullable": true
+          },
+          "lastName": {
+            "type": "string",
+            "maxLength": 60,
+            "nullable": true
+          },
+          "fullName": {
+            "type": "string",
+            "maxLength": 121,
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 80,
+            "nullable": true
+          },
+          "hireDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2017-04-13",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 60,
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 60,
+            "nullable": true
+          },
+          "alreadyImported": {
+            "type": "boolean",
+            "nullable": true
           }
         }
       },

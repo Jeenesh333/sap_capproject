@@ -25,13 +25,15 @@ EMS/
 │   ├── lib/
 │   │   ├── utils.js             # Shared date, math, email & ID helpers
 │   │   ├── csv.js               # RFC 4180 CSV encoder with formula neutralization
-│   │   └── conflicts.js         # Sweep-line department leave conflict detector
+│   │   ├── conflicts.js         # Sweep-line department leave conflict detector
+│   │   └── northwind.js         # Zero-dep Northwind OData V4 client (fetch + timeout + mock flag)
 │   ├── server.js                # /health/ready DB probe & X-Correlation-ID middleware
 │   ├── ems-service.cds          # OData V4 service contract (/api/ems), events & RBAC rules
 │   └── ems-service.js           # Validation, lifecycle, workflow, events, audit & analytics handlers
 ├── test/
 │   ├── lib.test.js              # Unit tests for utils.js & csv.js
 │   ├── conflicts.test.js        # Unit tests for conflicts.js
+│   ├── northwind.test.js        # Unit tests for northwind.js (mapping, 404, 502, timeout)
 │   ├── btp-config.test.js       # Dynamic CDS role parity checks for xs-security.json & mta.yaml
 │   ├── fiori-app.test.js        # Structure checks for Fiori Elements V4 manifest & Component
 │   ├── mcp.test.js              # End-to-end stdio MCP server tests
@@ -45,7 +47,8 @@ EMS/
 ## Features
 
 - **Data model** (`ems` namespace) with `cuid`, `managed`, and `Currency` aspects from `@sap/cds/common`.
-- **Interactive web dashboard** (`app/index.html`) served at `http://localhost:4004/` with dev-user switching, KPI summary cards, employee search/department/status filtering, CSV export, leave balance lookup, `Salary History` tab, responsive tables, light-dismiss modal dialogs, and light/dark theme support.
+- **Northwind OData V4 remote mashup**: zero-dependency native `fetch` client (`srv/lib/northwind.js`) configured via `cds.requires.Northwind` in `package.json`. Exposes `externalEmployees()` (`Manager`/`HRAdmin`, with `alreadyImported` flag) and `importNorthwindEmployee(northwindId, department_ID, salary, email)` (`HRAdmin` only; validates salary/email/department, prevents duplicates with `409`, defaults email to synthetic `@example.com`, logs `EMPLOYEE_IMPORTED`). Returns HTTP `502` on upstream failure/timeout; set `NORTHWIND_MOCK=true` only for deterministic offline tests/CI.
+- **Interactive web dashboard** (`app/index.html`) served at `http://localhost:4004/` with dev-user switching, KPI summary cards, employee search/department/status filtering, CSV export, leave balance lookup, lazy-loaded **External Directory (Northwind)** tab with `HRAdmin` import dialog, `Salary History` tab, responsive tables, light-dismiss modal dialogs, and light/dark theme support.
 - **Role-based access control (RBAC)** using CAP `@requires` / `@restrict`:
   - Any authenticated user can read `Departments`, `Employees`, and `LeaveRequests`, call `employeeLeaveBalance`, submit/update pending leave requests, and `cancel` pending leaves.
   - `Manager` (or `HRAdmin`) can call `approve` / `decline` on `LeaveRequests`, read `departmentSummary()`, call `upcomingLeaves` and `leaveConflictsSummary`, and export employee CSV (`exportEmployeesCsv()`).

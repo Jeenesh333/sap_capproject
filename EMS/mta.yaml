@@ -6,7 +6,7 @@
 #      are subaccount-global; suffix them per space if deploying to multiple spaces in one subaccount.
 _schema-version: "3.2"
 ID: ems
-version: 1.6.0
+version: 1.7.0
 description: "Employee Management System (SAP CAP v9) — BTP Cloud Foundry deployment template"
 
 parameters:
@@ -62,3 +62,14 @@ resources:
       config:
         xsappname: ems-${org}-${space}
         tenant-mode: dedicated
+
+  # Optional: SAP BTP Destination service for routing Northwind OData V4 through a managed destination
+  # instead of calling https://services.odata.org directly. To enable, uncomment below, bind
+  # `ems-destination` under `modules[ems-srv].requires`, configure a `Northwind` destination
+  # (URL: https://services.odata.org/V4/Northwind/Northwind.svc/) in the BTP subaccount cockpit,
+  # and replace the direct fetch client with a destination-aware client (e.g., @sap-cloud-sdk/http-client).
+  # - name: ems-destination
+  #   type: org.cloudfoundry.managed-service
+  #   parameters:
+  #     service: destination
+  #     service-plan: lite

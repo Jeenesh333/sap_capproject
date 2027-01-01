@@ -2,6 +2,17 @@
 
 All notable changes to this repository are documented in this file.
 
+## [1.7.0] - 2027-01-02
+
+### Added
+- `EMS`: zero-dependency Northwind OData V4 client (`EMS/srv/lib/northwind.js`) using native `fetch` with `AbortController` timeout, `NORTHWIND_MOCK=true` offline test fixture mode, explicit `502` upstream errors (no silent fake fallback), and `EMS/test/northwind.test.js`.
+- `EMS`: `externalEmployees()` (`Manager`/`HRAdmin`, read-only with `alreadyImported` status) and `importNorthwindEmployee(northwindId, department_ID, salary, email)` (`HRAdmin` only, duplicate/validation guards, synthetic `@example.com` email fallback, `EMPLOYEE_IMPORTED` audit entry) in `EmployeeService`.
+- `EMS`: **External Directory (Northwind OData V4)** tab (lazy-loaded) and prefilled `HRAdmin` **Import to EMS** dialog in `EMS/app/index.html`.
+- `EMS`: `cds.requires.Northwind` config in `EMS/package.json` and commented optional `destination` resource template in `EMS/mta.yaml`.
+
+### Changed
+- `EMS`: bumped `EMS/package.json`, `EMS/mta.yaml`, and `manifest.json` to `1.7.0`, regenerated `EMS/docs/EmployeeService.openapi3.json`, and updated `README.md`, `EMS/README.md`, and `docs/architecture.md`.
+
 ## [1.6.0] - 2027-01-02
 
 ### Added

@@ -11,6 +11,12 @@ const {
 } = require('./lib/utils');
 const { toCsv } = require('./lib/csv');
 const { findLeaveConflicts } = require('./lib/conflicts');
+const {
+  NorthwindError,
+  buildSyntheticEmail,
+  fetchNorthwindEmployees,
+  fetchNorthwindEmployee,
+} = require('./lib/northwind');
 
 module.exports = class EmployeeService extends cds.ApplicationService {
   async init() {
@@ -564,6 +570,111 @@ module.exports = class EmployeeService extends cds.ApplicationService {
       ]);
 
       return toCsv(headers, rows);
+    });
+
+    // External Northwind OData V4 directory mashup (read-only + HRAdmin import)
+    const northwindOpts = () => {
+      const cfg = cds.env.requires?.Northwind || {};
+      return { baseUrl: cfg.url, timeoutMs: cfg.timeoutMs };
+    };
+
+    this.on('externalEmployees', async (req) => {
+      let remoteRows;
+      try {
+        remoteRows = await fetchNorthwindEmployees(northwindOpts());
+      } catch (err) {
+        if (err instanceof NorthwindError) return req.error(err.status, err.message);
+        throw err;
+      }
+
+      const existing = await SELECT.from(DbEmployees)
+        .columns('employeeId')
+        .where({ employeeId: { like: 'NW-%' } });
+      const importedIds = new Set(existing.map((e) => e.employeeId));
+
+      return remoteRows.map((row) => ({
+        ...row,
+        alreadyImported: importedIds.has(`NW-${row.northwindId}`),
+      }));
+    });
+
+    this.on('importNorthwindEmployee', async (req) => {
+      let remoteEmp;
+      try {
+        remoteEmp = await fetchNorthwindEmployee(req.data.northwindId, northwindOpts());
+      } catch (err) {
+        if (err instanceof NorthwindError) return req.error(err.status, err.message);
+        throw err;
+      }
+
+      const salary = Number(req.data.salary);
+      const roundedSalary = Number.isFinite(salary) ? round2(salary) : NaN;
+      if (!Number.isFinite(roundedSalary) || roundedSalary <= 0) {
+        return req.error(400, 'Salary must be greater than zero.');
+      }
+      if (roundedSalary > 99999999.99) {
+        return req.error(400, 'Salary cannot exceed 99999999.99.');
+      }
+
+      const rawEmail = req.data.email !== undefined && req.data.email !== null ? String(req.data.email).trim() : '';
+      if (rawEmail.length > 120) {
+        return req.error(400, 'Email must be 120 characters or fewer.');
+      }
+      const email = rawEmail ? rawEmail.toLowerCase() : buildSyntheticEmail(remoteEmp);
+      if (!isValidEmail(email)) {
+        return req.error(400, 'Please provide a valid email address.');
+      }
+
+      const departmentId = req.data.department_ID || null;
+      if (departmentId) {
+        const dept = await SELECT.one.from(DbDepartments).columns('ID').where({ ID: departmentId });
+        if (!dept) {
+          return req.error(400, `Department ${departmentId} does not exist.`);
+        }
+      }
+
+      const employeeId = `NW-${remoteEmp.northwindId}`;
+      const existingById = await SELECT.one.from(DbEmployees).columns('ID').where({ employeeId });
+      if (existingById) {
+        return req.error(409, `Northwind employee ${employeeId} has already been imported.`);
+      }
+      const existingByEmail = await SELECT.one.from(DbEmployees).columns('ID').where`LOWER(email) = ${email}`;
+      if (existingByEmail) {
+        return req.error(409, `An employee with email ${email} already exists.`);
+      }
+
+      const newId = cds.utils.uuid();
+      try {
+        await INSERT.into(DbEmployees).entries({
+          ID: newId,
+          employeeId,
+          firstName: remoteEmp.firstName,
+          lastName: remoteEmp.lastName,
+          email,
+          role: remoteEmp.title,
+          status: 'Active',
+          hireDate: remoteEmp.hireDate,
+          salary: roundedSalary,
+          currency_code: 'USD',
+          department_ID: departmentId,
+        });
+      } catch (err) {
+        const code = String(err?.code || '');
+        const msg = String(err?.message || '');
+        if (code === 'SQLITE_CONSTRAINT_UNIQUE' || code === '23505' || code === '301' || /unique|duplicate/i.test(msg)) {
+          return req.error(409, `Northwind employee ${employeeId} or email ${email} already exists.`);
+        }
+        throw err;
+      }
+
+      await recordAudit(
+        req,
+        'EMPLOYEE_IMPORTED',
+        'Employees',
+        newId,
+        `Imported ${employeeId} (${remoteEmp.fullName}) from Northwind OData V4`
+      );
+      return SELECT.one.from(Employees).where({ ID: newId });
     });
 
     await super.init();

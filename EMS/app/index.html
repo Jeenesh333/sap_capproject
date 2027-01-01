@@ -514,6 +514,7 @@
         <button type="button" role="tab" id="tab-employees" aria-selected="true" data-panel="panel-employees">Employees</button>
         <button type="button" role="tab" id="tab-departments" aria-selected="false" data-panel="panel-departments" tabindex="-1">Departments</button>
         <button type="button" role="tab" id="tab-leaves" aria-selected="false" data-panel="panel-leaves" tabindex="-1">Leave Requests</button>
+        <button type="button" role="tab" id="tab-external" aria-selected="false" data-panel="panel-external" tabindex="-1">External Directory</button>
         <button type="button" role="tab" id="tab-salary-history" aria-selected="false" data-panel="panel-salary-history" tabindex="-1">Salary History</button>
         <button type="button" role="tab" id="tab-audit" aria-selected="false" data-panel="panel-audit" tabindex="-1">Audit Logs</button>
       </div>
@@ -631,6 +632,35 @@
                 </tr>
               </thead>
               <tbody id="leaves-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section role="tabpanel" id="panel-external" aria-labelledby="tab-external" hidden>
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>External Directory (Northwind OData V4)</h2>
+            <div class="actions-row">
+              <button type="button" class="btn" id="refresh-external-btn">Load / Refresh</button>
+            </div>
+          </div>
+          <p class="muted" id="external-status" role="status" aria-live="polite">Read-only preview from Northwind OData V4. Click "Load / Refresh" to fetch live records.</p>
+          <div tabindex="0" role="region" aria-labelledby="external-caption" class="table-wrapper">
+            <table>
+              <caption id="external-caption">External Northwind employees (HRAdmin can import into local EMS)</caption>
+              <thead>
+                <tr>
+                  <th>External ID</th>
+                  <th>Name</th>
+                  <th>Title</th>
+                  <th>Location</th>
+                  <th>Hire Date</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="external-tbody"></tbody>
             </table>
           </div>
         </div>
@@ -811,6 +841,30 @@
     </form>
   </dialog>
 
+  <dialog id="import-dialog" closedby="any" aria-labelledby="import-dialog-title">
+    <form id="import-form">
+      <h3 id="import-dialog-title">Import Northwind Employee</h3>
+      <input type="hidden" id="import-nw-id">
+      <p class="muted" id="import-emp-label"></p>
+      <div class="form-group">
+        <label for="import-dept">Department</label>
+        <select id="import-dept"></select>
+      </div>
+      <div class="form-group">
+        <label for="import-salary">Salary (USD) *</label>
+        <input id="import-salary" type="number" step="0.01" min="1" required placeholder="85000">
+      </div>
+      <div class="form-group">
+        <label for="import-email">Email (optional — defaults to synthetic @example.com)</label>
+        <input id="import-email" type="email" maxlength="120" autocorrect="off" autocapitalize="none" placeholder="Leave blank for synthetic email">
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog="import-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary">Import to EMS</button>
+      </div>
+    </form>
+  </dialog>
+
   <script>
     const API_BASE = '/api/ems';
     const state = {
@@ -819,6 +873,8 @@
       employees: [],
       leaves: [],
       summary: [],
+      external: [],
+      externalLoaded: false,
     };
 
     const $ = (id) => document.getElementById(id);
@@ -914,6 +970,23 @@
           opt.textContent = `${d.code} — ${d.name}`;
           return opt;
         }));
+      }
+
+      const currentImportDept = $('import-dept').value;
+      const unassignedOpt = document.createElement('option');
+      unassignedOpt.value = '';
+      unassignedOpt.textContent = '— Unassigned —';
+      $('import-dept').replaceChildren(
+        unassignedOpt,
+        ...state.departments.map((d) => {
+          const opt = document.createElement('option');
+          opt.value = d.ID;
+          opt.textContent = `${d.code} — ${d.name}`;
+          return opt;
+        })
+      );
+      if (currentImportDept && state.departments.some((d) => d.ID === currentImportDept)) {
+        $('import-dept').value = currentImportDept;
       }
       const activeEmps = state.employees.filter((e) => e.status !== 'Terminated');
       $('leave-emp').replaceChildren(...activeEmps.map((e) => {
@@ -1156,6 +1229,111 @@
       }));
     }
 
+    function renderExternal(rows, errorMessage = '') {
+      const tbody = $('external-tbody');
+      const statusEl = $('external-status');
+      const canImport = state.user === 'hr';
+
+      if (errorMessage) {
+        statusEl.textContent = `Could not load Northwind directory: ${errorMessage}`;
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 7;
+        td.className = 'muted';
+        td.textContent = 'No external records loaded.';
+        tr.append(td);
+        tbody.replaceChildren(tr);
+        return;
+      }
+
+      if (!rows.length) {
+        statusEl.textContent = state.externalLoaded
+          ? 'No employees returned by Northwind OData V4.'
+          : 'Read-only preview from Northwind OData V4. Click "Load / Refresh" to fetch live records.';
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 7;
+        td.className = 'muted';
+        td.textContent = state.externalLoaded ? 'Empty response.' : 'Click "Load / Refresh" to query Northwind.';
+        tr.append(td);
+        tbody.replaceChildren(tr);
+        return;
+      }
+
+      statusEl.textContent = `Loaded ${rows.length} record(s) from Northwind OData V4.`;
+      tbody.replaceChildren(...rows.map((emp) => {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.textContent = `NW-${emp.northwindId}`;
+        tr.append(th);
+        tr.append(makeCell(emp.fullName, 'Name'));
+        tr.append(makeCell(emp.title || '—', 'Title'));
+        tr.append(makeCell([emp.city, emp.country].filter(Boolean).join(', ') || '—', 'Location'));
+        tr.append(makeCell(emp.hireDate || '—', 'Hire Date'));
+
+        const statusTd = document.createElement('td');
+        statusTd.dataset.label = 'Status';
+        const badge = document.createElement('span');
+        badge.className = `badge ${emp.alreadyImported ? 'badge-ok' : 'badge-muted'}`;
+        badge.textContent = emp.alreadyImported ? 'Imported' : 'Available';
+        statusTd.append(badge);
+        tr.append(statusTd);
+
+        const actionsTd = document.createElement('td');
+        actionsTd.dataset.label = 'Actions';
+        if (emp.alreadyImported) {
+          actionsTd.textContent = 'In EMS';
+          actionsTd.className = 'muted';
+        } else if (canImport) {
+          actionsTd.append(makeBtn('Import', 'btn-primary', () => openImport(emp)));
+        } else {
+          actionsTd.textContent = 'HRAdmin only';
+          actionsTd.className = 'muted';
+        }
+        tr.append(actionsTd);
+        return tr;
+      }));
+    }
+
+    function openImport(emp) {
+      showDialogError('import-dialog', '');
+      $('import-nw-id').value = String(emp.northwindId);
+      $('import-emp-label').textContent = `NW-${emp.northwindId} · ${emp.fullName} · ${emp.title} (Hired ${emp.hireDate})`;
+      $('import-dept').value = '';
+      $('import-salary').value = '';
+      $('import-email').value = '';
+      $('import-dialog').showModal();
+    }
+
+    let externalSeq = 0;
+
+    async function loadExternal() {
+      if (state.user === 'employee') return;
+      const seq = ++externalSeq;
+      const btn = $('refresh-external-btn');
+      const statusEl = $('external-status');
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      statusEl.textContent = 'Loading from Northwind OData V4...';
+      try {
+        const res = await api('GET', '/externalEmployees()');
+        if (seq !== externalSeq) return;
+        state.external = res.value || [];
+        state.externalLoaded = true;
+        renderExternal(state.external);
+      } catch (err) {
+        if (seq !== externalSeq) return;
+        state.external = [];
+        state.externalLoaded = false;
+        renderExternal([], err.message);
+      } finally {
+        if (seq === externalSeq) {
+          btn.disabled = false;
+          btn.removeAttribute('aria-busy');
+        }
+      }
+    }
+
     function renderKpis() {
       $('kpi-employees').textContent = String(state.employees.filter((e) => e.status !== 'Terminated').length);
       $('kpi-pending').textContent = String(state.leaves.filter((l) => l.status === 'Pending').length);
@@ -1173,6 +1351,23 @@
       // Update role-gated UI immediately so stale privileged rows/buttons never linger on switch or error
       $('new-employee-btn').hidden = user !== 'hr';
       $('export-csv-btn').hidden = user === 'employee';
+      $('tab-external').hidden = user === 'employee';
+      if (user === 'employee' && $('tab-external').getAttribute('aria-selected') === 'true') {
+        selectTab($('tab-employees'));
+      }
+      if (user !== 'hr' && $('import-dialog').open) {
+        $('import-dialog').close();
+      }
+      if (user === 'employee') {
+        externalSeq++;
+        $('refresh-external-btn').disabled = false;
+        $('refresh-external-btn').removeAttribute('aria-busy');
+        state.external = [];
+        state.externalLoaded = false;
+        renderExternal([]);
+      } else if (state.externalLoaded) {
+        renderExternal(state.external);
+      }
       if (user !== 'hr') {
         renderAudit([], true);
         renderSalaryHistory([], true);
@@ -1339,14 +1534,23 @@
       for (const panel of panels) {
         panel.hidden = panel.id !== selected.dataset.panel;
       }
+      if (selected.id === 'tab-external' && !state.externalLoaded && state.user !== 'employee') {
+        loadExternal();
+      }
     }
 
     for (const tab of tabs) {
       tab.addEventListener('click', () => selectTab(tab));
       tab.addEventListener('keydown', (e) => {
-        const idx = tabs.indexOf(tab);
-        if (e.key === 'ArrowRight') selectTab(tabs[(idx + 1) % tabs.length]), tabs[(idx + 1) % tabs.length].focus();
-        else if (e.key === 'ArrowLeft') selectTab(tabs[(idx - 1 + tabs.length) % tabs.length]), tabs[(idx - 1 + tabs.length) % tabs.length].focus();
+        const visibleTabs = tabs.filter((t) => !t.hidden);
+        const idx = visibleTabs.indexOf(tab);
+        if (e.key === 'ArrowRight') {
+          const next = visibleTabs[(idx + 1) % visibleTabs.length];
+          selectTab(next), next.focus();
+        } else if (e.key === 'ArrowLeft') {
+          const prev = visibleTabs[(idx - 1 + visibleTabs.length) % visibleTabs.length];
+          selectTab(prev), prev.focus();
+        }
       });
     }
 
@@ -1455,6 +1659,38 @@
         await loadAll();
       } catch (err) {
         showDialogError('transfer-dialog', err.message);
+      }
+    });
+
+    $('refresh-external-btn').addEventListener('click', () => loadExternal());
+
+    $('import-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn.disabled) return;
+      submitBtn.disabled = true;
+      showDialogError('import-dialog', '');
+      const payload = {
+        northwindId: Number($('import-nw-id').value),
+        salary: Number($('import-salary').value),
+      };
+      const deptId = $('import-dept').value;
+      if (deptId) payload.department_ID = deptId;
+      const email = $('import-email').value.trim();
+      if (email) payload.email = email;
+      const actingUser = state.user;
+      try {
+        const created = await api('POST', '/importNorthwindEmployee', payload);
+        if (state.user !== actingUser) return;
+        $('import-dialog').close();
+        showStatus(`Imported ${created.employeeId} (${created.fullName}).`, 'success');
+        await loadAll();
+        await loadExternal();
+      } catch (err) {
+        if (state.user !== actingUser) return;
+        showDialogError('import-dialog', err.message);
+      } finally {
+        submitBtn.disabled = false;
       }
     });
 

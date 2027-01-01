@@ -131,6 +131,29 @@ service EmployeeService @(path: '/api/ems') {
   @requires: ['Manager', 'HRAdmin']
   function exportEmployeesCsv() returns LargeString;
 
+  type ExternalEmployee {
+    northwindId     : Integer;
+    firstName       : String(60);
+    lastName        : String(60);
+    fullName        : String(121);
+    title           : String(80);
+    hireDate        : Date;
+    city            : String(60);
+    country         : String(60);
+    alreadyImported : Boolean;
+  }
+
+  @requires: ['Manager', 'HRAdmin']
+  function externalEmployees() returns array of ExternalEmployee;
+
+  @requires: 'HRAdmin'
+  action importNorthwindEmployee(
+    northwindId   : Integer,
+    department_ID : UUID,
+    salary        : Decimal(10, 2),
+    email         : String(120)
+  ) returns Employees;
+
   // Domain events (ready for SAP Event Mesh binding in production)
   event EmployeePromoted {
     employeeId     : String(16);
