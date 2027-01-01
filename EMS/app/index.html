@@ -3,46 +3,104 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f4f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
   <title>EMS — Employee Management System</title>
   <style>
     :root {
       color-scheme: light dark;
-      --bg: #f6f7f9;
+      --bg: #f2f4f7;
+      --bg-elevated: #eceff4;
       --surface: #ffffff;
-      --surface-alt: #f0f2f5;
-      --text: #161b22;
-      --muted: #57606a;
-      --border: #d0d7de;
-      --accent: #0969da;
-      --accent-hover: #0550ae;
-      --accent-soft: #ddf4ff;
-      --ok: #1a7f37;
-      --ok-bg: #dafbe1;
-      --warn: #9a6700;
-      --warn-bg: #fff8c5;
-      --danger: #cf222e;
-      --danger-bg: #ffebe9;
-      --radius: 8px;
+      --surface-alt: #f7f8fa;
+      --surface-glass: rgba(242, 244, 247, 0.76);
+      --text: #101828;
+      --muted: #475467;
+      --subtle: #667085;
+      --border: rgba(16, 24, 40, 0.10);
+      --border-strong: rgba(16, 24, 40, 0.16);
+      --accent: #0b5fd7;
+      --accent-hover: #084cb0;
+      --accent-soft: rgba(11, 95, 215, 0.10);
+      --ok: #067647;
+      --ok-bg: #ecfdf3;
+      --ok-border: rgba(6, 118, 71, 0.22);
+      --warn: #b54708;
+      --warn-bg: #fffaeb;
+      --warn-border: rgba(181, 71, 8, 0.24);
+      --danger: #b42318;
+      --danger-bg: #fef3f2;
+      --danger-border: rgba(180, 35, 24, 0.24);
+      --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+      --shadow-md: 0 8px 24px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.04);
+      --shadow-lg: 0 24px 60px rgba(16, 24, 40, 0.22), 0 2px 6px rgba(16, 24, 40, 0.08);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --sidebar-w: 224px;
     }
 
     @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0d1117;
-        --surface: #161b22;
-        --surface-alt: #21262d;
-        --text: #e6edf3;
-        --muted: #8b949e;
-        --border: #30363d;
-        --accent: #58a6ff;
-        --accent-hover: #79c0ff;
-        --accent-soft: #1c2d42;
-        --ok: #3fb950;
-        --ok-bg: #12261e;
-        --warn: #d29922;
-        --warn-bg: #2c2410;
-        --danger: #f85149;
-        --danger-bg: #321618;
+      :root:not([data-theme="light"]) {
+        --bg: #0f1115;
+        --bg-elevated: #14171d;
+        --surface: #171a21;
+        --surface-alt: #1f242d;
+        --surface-glass: rgba(15, 17, 21, 0.72);
+        --text: #f2f4f7;
+        --muted: #98a2b3;
+        --subtle: #7f8a9c;
+        --border: rgba(255, 255, 255, 0.09);
+        --border-strong: rgba(255, 255, 255, 0.16);
+        --accent: #52a8ff;
+        --accent-hover: #7bc0ff;
+        --accent-soft: rgba(82, 168, 255, 0.14);
+        --ok: #47cd89;
+        --ok-bg: rgba(71, 205, 137, 0.12);
+        --ok-border: rgba(71, 205, 137, 0.28);
+        --warn: #fdb022;
+        --warn-bg: rgba(253, 176, 34, 0.12);
+        --warn-border: rgba(253, 176, 34, 0.28);
+        --danger: #f97066;
+        --danger-bg: rgba(249, 112, 102, 0.12);
+        --danger-border: rgba(249, 112, 102, 0.28);
+        --shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 3px rgba(0, 0, 0, 0.3);
+        --shadow-md: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 32px rgba(0, 0, 0, 0.38);
+        --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 28px 70px rgba(0, 0, 0, 0.58);
       }
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0f1115;
+      --bg-elevated: #14171d;
+      --surface: #171a21;
+      --surface-alt: #1f242d;
+      --surface-glass: rgba(15, 17, 21, 0.72);
+      --text: #f2f4f7;
+      --muted: #98a2b3;
+      --subtle: #7f8a9c;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --accent: #52a8ff;
+      --accent-hover: #7bc0ff;
+      --accent-soft: rgba(82, 168, 255, 0.14);
+      --ok: #47cd89;
+      --ok-bg: rgba(71, 205, 137, 0.12);
+      --ok-border: rgba(71, 205, 137, 0.28);
+      --warn: #fdb022;
+      --warn-bg: rgba(253, 176, 34, 0.12);
+      --warn-border: rgba(253, 176, 34, 0.28);
+      --danger: #f97066;
+      --danger-bg: rgba(249, 112, 102, 0.12);
+      --danger-border: rgba(249, 112, 102, 0.28);
+      --shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 3px rgba(0, 0, 0, 0.3);
+      --shadow-md: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 32px rgba(0, 0, 0, 0.38);
+      --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 28px 70px rgba(0, 0, 0, 0.58);
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
     }
 
     *, *::before, *::after {
@@ -51,141 +109,694 @@
 
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: ui-sans-serif, system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       line-height: 1.5;
       background: var(--bg);
       color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      transition: background-color 220ms var(--ease-out), color 220ms var(--ease-out);
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Sidebar Rail */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-elevated);
+      border-inline-end: 1px solid var(--border);
+      padding: 1rem 0.75rem 0.9rem;
+      overflow-y: auto;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.35rem 0.5rem 1rem;
+      margin-block-end: 0.25rem;
+    }
+
+    .brand-mark {
+      inline-size: 34px;
+      block-size: 34px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex: none;
+      box-shadow: 0 2px 8px rgba(11, 95, 215, 0.3);
+    }
+
+    .brand-text strong {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .brand-text span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .nav-group-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--subtle);
+      padding: 0.75rem 0.65rem 0.3rem;
+      letter-spacing: 0.01em;
+    }
+
+    [role="tablist"] {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+    }
+
+    .nav-indicator {
+      position: absolute;
+      inset-inline: 0;
+      top: 0;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      pointer-events: none;
+      will-change: transform, height;
+      z-index: 0;
+      opacity: 0;
+    }
+
+    [role="tab"] {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      inline-size: 100%;
+      background: transparent;
+      border: 0;
+      border-radius: var(--radius-sm);
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 0.5rem 0.65rem;
+      text-align: start;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 100ms ease-out;
+    }
+
+    [role="tab"] svg {
+      inline-size: 17px;
+      block-size: 17px;
+      flex: none;
+      opacity: 0.82;
+    }
+
+    [role="tab"]:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    [role="tab"]:active {
+      transform: scale(0.98);
+    }
+
+    [role="tab"][aria-selected="true"] {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .no-spring-pill [role="tab"][aria-selected="true"] {
+      background: var(--accent-soft);
+    }
+
+    [role="tab"][aria-selected="true"] svg {
+      opacity: 1;
+    }
+
+    [role="tab"][hidden] {
+      display: none;
+    }
+
+    .sidebar-footer {
+      margin-block-start: 0.75rem;
+      padding-block-start: 0.75rem;
+      border-block-start: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .role-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 0.65rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .role-card label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-block-end: 0.3rem;
+    }
+
+    .role-card select {
+      inline-size: 100%;
+      min-height: 34px;
+      font-size: 0.82rem;
+      padding: 0.25rem 0.45rem;
+    }
+
+    .sidebar-links {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.42rem 0.6rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+
+    .sidebar-link:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .sidebar-link svg {
+      inline-size: 15px;
+      block-size: 15px;
+      opacity: 0.8;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      transform-origin: center top;
+      transition: transform 340ms var(--ease-out), filter 340ms var(--ease-out);
+    }
+
+    body.has-sheet .workspace {
+      transform: scale(0.988);
     }
 
     header.app-header {
-      background: var(--surface);
-      border-block-end: 1px solid var(--border);
-      padding: 1rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface-glass);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-block-end: 1px solid transparent;
+      padding: 0.85rem 1.75rem;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 1rem;
+      gap: 0.75rem;
+      transition: border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+    }
+
+    header.app-header.is-scrolled {
+      border-block-end-color: var(--border);
+      box-shadow: 0 6px 20px rgba(15, 17, 21, 0.08);
+    }
+
+    .cmd-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 0.36rem 0.65rem;
+      min-height: 36px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 100ms ease-out;
+    }
+
+    .cmd-trigger:hover { color: var(--text); border-color: var(--muted); }
+    .cmd-trigger:active { transform: scale(0.97); }
+    .cmd-kbd {
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.08rem 0.38rem;
+      border-radius: 5px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--subtle);
+    }
+
+    /* Slide-over Employee Inspector Sheet */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: rgba(15, 17, 21, 0.42);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 260ms var(--ease-out);
+    }
+
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .inspector-sheet {
+      position: fixed;
+      top: 0.75rem;
+      right: 0.75rem;
+      bottom: 0.75rem;
+      z-index: 50;
+      inline-size: min(410px, calc(100vw - 1.5rem));
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      overscroll-behavior: contain;
+      transform: translate3d(calc(100% + 2rem), 0, 0);
+      will-change: transform;
+      touch-action: pan-y;
+    }
+
+    .inspector-sheet[hidden] { display: none; }
+
+    .sheet-drag-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.85rem 1.1rem 0.65rem;
+      border-block-end: 1px solid var(--border);
+      cursor: grab;
+      user-select: none;
+      background: var(--surface-alt);
+    }
+
+    .sheet-drag-bar:active { cursor: grabbing; }
+
+    .sheet-handle-pill {
+      inline-size: 36px;
+      block-size: 4px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      margin-inline: auto;
+    }
+
+    .sheet-body {
+      padding: 1.15rem 1.25rem;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .sheet-profile {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .sheet-profile .avatar {
+      inline-size: 52px;
+      block-size: 52px;
+      font-size: 1.05rem;
+    }
+
+    .sheet-profile h3 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .sheet-profile p {
+      margin: 0.1rem 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .sheet-section {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .sheet-section h4 {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .sheet-kv {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.85rem;
+    }
+
+    .sheet-kv span:first-child { color: var(--muted); }
+    .sheet-kv strong { font-variant-numeric: tabular-nums; text-align: end; }
+
+    .sheet-footer {
+      padding: 0.85rem 1.1rem;
+      border-block-start: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      gap: 0.5rem;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    /* Command-K Spotlight Palette */
+    dialog.cmd-palette {
+      padding: 0;
+      inline-size: min(560px, 92vw);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-block-start: 11vh;
+    }
+
+    .cmd-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.75rem 1rem;
+      border-block-end: 1px solid var(--border);
+    }
+
+    .cmd-input-wrap svg { inline-size: 18px; block-size: 18px; color: var(--muted); flex: none; }
+
+    .cmd-input-wrap input {
+      border: 0;
+      background: transparent;
+      inline-size: 100%;
+      padding: 0.25rem 0;
+      font-size: 1rem;
+      min-height: 36px;
+    }
+
+    .cmd-input-wrap input:focus-visible { outline: none; }
+
+    .cmd-list {
+      max-block-size: min(360px, 55vh);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 0.4rem;
+      margin: 0;
+      list-style: none;
+    }
+
+    .cmd-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 0.875rem;
+      transition: background-color 100ms ease-out;
+    }
+
+    .cmd-item[aria-selected="true"],
+    .cmd-item:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .cmd-item span:last-child {
+      font-size: 0.75rem;
+      color: var(--subtle);
+    }
+
+    #employees-tbody tr { cursor: pointer; }
+    #employees-tbody tr:active td,
+    #employees-tbody tr:active th {
+      background: var(--accent-soft);
+    }
+
+    /* Dialog spring-feel override */
+    dialog { transform-origin: var(--dialog-origin, center center); }
+    dialog[open] {
+      animation: dialogMaterialize 260ms var(--ease-out);
+    }
+    @keyframes dialogMaterialize {
+      from { opacity: 0; transform: scale(0.92); filter: blur(4px); }
+      to { opacity: 1; transform: scale(1); filter: blur(0); }
     }
 
     .brand h1 {
       margin: 0;
-      font-size: 1.25rem;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
     }
 
     .brand p {
-      margin: 0.15rem 0 0;
-      font-size: 0.875rem;
+      margin: 0.1rem 0 0;
+      font-size: 0.8rem;
       color: var(--muted);
     }
 
-    .auth-bar {
+    .header-actions {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       gap: 0.5rem;
-      font-size: 0.875rem;
     }
 
-    .auth-bar label {
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.28rem 0.65rem;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
       font-weight: 600;
+      color: var(--muted);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .role-pill::before {
+      content: "";
+      inline-size: 7px;
+      block-size: 7px;
+      border-radius: 50%;
+      background: var(--ok);
     }
 
     main {
-      max-inline-size: 1200px;
+      max-inline-size: 1360px;
+      inline-size: 100%;
       margin: 0 auto;
-      padding: 1.25rem 1.5rem 2.5rem;
+      padding: 1.2rem 1.4rem 2.5rem;
+      flex: 1;
     }
 
+    /* Floating Toast Notification */
     .status-banner {
-      margin-block-end: 1rem;
-      padding: 0.65rem 0.9rem;
+      position: fixed;
+      top: 4.5rem;
+      right: 1.5rem;
+      z-index: 60;
+      max-inline-size: min(420px, 90vw);
+      padding: 0.7rem 0.95rem;
       border-radius: var(--radius);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-strong);
       background: var(--surface);
-      font-size: 0.9rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      animation: toastIn 220ms var(--ease-out);
     }
 
     .status-banner.error {
-      border-color: var(--danger);
+      border-color: var(--danger-border);
       background: var(--danger-bg);
       color: var(--danger);
     }
 
     .status-banner.success {
-      border-color: var(--ok);
+      border-color: var(--ok-border);
       background: var(--ok-bg);
       color: var(--ok);
     }
 
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* KPI Strip */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 0.9rem;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.85rem;
       margin-block-end: 1.25rem;
     }
+
+    .skip-link {
+      position: fixed;
+      top: -100px;
+      left: 1rem;
+      z-index: 100;
+      background: var(--accent);
+      color: #fff;
+      padding: 0.5rem 0.9rem;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      text-decoration: none;
+      transition: top 140ms var(--ease-out);
+    }
+    .skip-link:focus { top: 0.75rem; }
+
+    h1, h2, h3 { text-wrap: balance; }
+    button, a, select, [role="tab"] { touch-action: manipulation; }
 
     .kpi-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 0.9rem 1rem;
+      padding: 1rem 1.1rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      animation: kpiReveal 320ms var(--ease-out) backwards;
+    }
+    .kpi-card:nth-child(2) { animation-delay: 45ms; }
+    .kpi-card:nth-child(3) { animation-delay: 90ms; }
+    .kpi-card:nth-child(4) { animation-delay: 135ms; }
+    @keyframes kpiReveal {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .nw-status-card {
+      margin-block-end: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding: 0.85rem 1.15rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      font-size: 0.875rem;
+    }
+
+    .chart-bar-group {
+      transition: opacity 150ms var(--ease-out);
+      cursor: default;
+    }
+    svg:hover .chart-bar-group:not(:hover) { opacity: 0.55; }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
     }
 
     .kpi-label {
-      font-size: 0.8rem;
+      font-size: 0.82rem;
+      font-weight: 500;
       color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
+    }
+
+    .kpi-icon {
+      inline-size: 28px;
+      block-size: 28px;
+      border-radius: 7px;
+      background: var(--surface-alt);
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+    }
+
+    .kpi-icon svg {
+      inline-size: 15px;
+      block-size: 15px;
     }
 
     .kpi-value {
-      margin-block-start: 0.25rem;
-      font-size: 1.45rem;
+      font-size: 1.55rem;
       font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
     }
 
-    [role="tablist"] {
-      display: flex;
-      flex-wrap: wrap;
-      border-block-end: 1px solid var(--border);
-      margin-block-end: 1rem;
-      gap: 0.15rem;
+    .kpi-meta {
+      font-size: 0.77rem;
+      color: var(--subtle);
     }
 
-    [role="tab"] {
-      position: relative;
-      flex: none;
-      background: transparent;
-      border: 0;
-      color: var(--muted);
-      font: inherit;
-      font-size: 0.9rem;
-      font-weight: 600;
-      padding: 0.65rem 0.72rem;
-      cursor: pointer;
+    /* Panel reveal animation */
+    [role="tabpanel"]:not([hidden]) {
+      animation: panelFade 200ms var(--ease-out);
     }
 
-    [role="tab"]:hover {
-      color: var(--text);
-    }
-
-    [role="tab"][aria-selected="true"] {
-      color: var(--accent);
-    }
-
-    [role="tab"][aria-selected="true"]::after {
-      content: "";
-      position: absolute;
-      inset: auto 0 0;
-      border-block-end: 3px solid var(--accent);
+    @keyframes panelFade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     .panel-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 1rem;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
     }
 
     .panel-toolbar {
@@ -194,37 +805,49 @@
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
-      margin-block-end: 0.9rem;
+      padding: 1rem 1.25rem;
+      border-block-end: 1px solid var(--border);
     }
 
     .panel-toolbar h2 {
       margin: 0;
-      font-size: 1.05rem;
+      font-size: 1rem;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+    }
+
+    .panel-body-pad {
+      padding: 0.85rem 1.25rem 0;
     }
 
     .actions-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.45rem;
+      gap: 0.35rem;
       align-items: center;
     }
 
     button, select, input, textarea {
       font: inherit;
-      font-size: max(0.95rem, 1em);
+      font-size: max(0.9rem, 1em);
     }
 
     select, input, textarea {
       background: var(--surface);
       color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.45rem 0.6rem;
-      min-height: 40px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 0.42rem 0.65rem;
+      min-height: 38px;
+      transition: border-color 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
+    }
+
+    select:hover, input:hover, textarea:hover {
+      border-color: var(--muted);
     }
 
     :focus-visible {
-      outline: 3px solid var(--accent);
+      outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
 
@@ -232,20 +855,36 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0.3rem;
-      border: 1px solid var(--border);
+      gap: 0.35rem;
+      border: 1px solid var(--border-strong);
       background: var(--surface);
       color: var(--text);
-      border-radius: 6px;
-      padding: 0.4rem 0.75rem;
+      border-radius: var(--radius-sm);
+      padding: 0.42rem 0.8rem;
       min-height: 36px;
-      font-size: 0.875rem;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 130ms var(--ease-out), border-color 130ms var(--ease-out), transform 100ms ease-out;
     }
 
-    .btn:hover {
+    .btn:hover:not(:disabled) {
       background: var(--surface-alt);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn svg {
+      inline-size: 15px;
+      block-size: 15px;
     }
 
     .btn-primary {
@@ -254,48 +893,139 @@
       color: #ffffff;
     }
 
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       background: var(--accent-hover);
       border-color: var(--accent-hover);
     }
 
     .btn-danger {
       color: var(--danger);
-      border-color: var(--danger);
+      border-color: var(--danger-border);
+      background: var(--surface);
     }
 
-    .btn-danger:hover {
+    .btn-danger:hover:not(:disabled) {
       background: var(--danger-bg);
     }
 
     .btn-sm {
-      min-height: 30px;
-      padding: 0.25rem 0.55rem;
-      font-size: 0.8rem;
+      min-height: 29px;
+      padding: 0.22rem 0.48rem;
+      font-size: 0.77rem;
     }
 
+    .btn-icon {
+      min-width: 36px;
+      padding: 0.42rem;
+    }
+
+    /* Status Badges with indicator dot */
     .badge {
-      display: inline-block;
-      padding: 0.15rem 0.5rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.16rem 0.55rem;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
       border: 1px solid transparent;
+      white-space: nowrap;
     }
 
-    .badge-ok { color: var(--ok); background: var(--ok-bg); border-color: var(--ok); }
-    .badge-warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn); }
-    .badge-danger { color: var(--danger); background: var(--danger-bg); border-color: var(--danger); }
+    .badge::before {
+      content: "";
+      inline-size: 6px;
+      block-size: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .badge-ok { color: var(--ok); background: var(--ok-bg); border-color: var(--ok-border); }
+    .badge-warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn-border); }
+    .badge-danger { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-border); }
     .badge-muted { color: var(--muted); background: var(--surface-alt); border-color: var(--border); }
+
+    /* Employee Avatar & Two-line Cell */
+    .person-cell {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .avatar {
+      inline-size: 32px;
+      block-size: 32px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+      flex: none;
+      letter-spacing: 0.02em;
+    }
+
+    .person-meta strong {
+      display: block;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--text);
+    }
+
+    .person-meta span {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.25;
+    }
+
+    .id-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .num {
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .util-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .util-bar {
+      inline-size: 72px;
+      block-size: 6px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .util-fill {
+      display: block;
+      block-size: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 360ms var(--ease-out);
+    }
+
+    .util-fill.high {
+      background: var(--danger);
+    }
 
     .filter-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: flex-end;
       gap: 0.65rem;
-      margin-block-end: 0.9rem;
-      padding: 0.7rem;
-      border-radius: 6px;
+      margin: 0.9rem 1.25rem;
+      padding: 0.75rem 0.9rem;
+      border-radius: var(--radius-sm);
       background: var(--surface-alt);
       border: 1px solid var(--border);
     }
@@ -303,37 +1033,38 @@
     .filter-field {
       display: flex;
       flex-direction: column;
-      gap: 0.2rem;
-      font-size: 0.8rem;
+      gap: 0.25rem;
+      font-size: 0.77rem;
       font-weight: 600;
       color: var(--muted);
     }
 
     .balance-result {
-      font-size: 0.875rem;
+      font-size: 0.84rem;
+      font-weight: 500;
       color: var(--text);
-      padding: 0.45rem 0.6rem;
+      padding: 0.45rem 0.65rem;
     }
 
     .table-wrapper {
-      overflow: auto;
+      overflow-x: auto;
       max-inline-size: 100%;
-      max-block-size: min(520px, 70vh);
       container-type: inline-size;
+      overscroll-behavior: contain;
     }
 
     table {
       inline-size: 100%;
       border-collapse: separate;
       border-spacing: 0;
-      font-size: 0.9rem;
+      font-size: 0.84rem;
     }
 
     caption {
       text-align: start;
-      font-size: 0.82rem;
-      color: var(--muted);
-      padding-block-end: 0.5rem;
+      font-size: 0.79rem;
+      color: var(--subtle);
+      padding: 0.5rem 1.25rem 0.6rem;
     }
 
     thead {
@@ -343,17 +1074,44 @@
     }
 
     th, td {
-      padding: 0.65rem 0.75rem;
+      padding: 0.58rem 0.52rem;
       border-block-end: 1px solid var(--border);
       text-align: start;
       vertical-align: middle;
       white-space: nowrap;
     }
 
+    td[data-label="Role"] {
+      white-space: normal;
+      max-inline-size: 155px;
+      line-height: 1.3;
+    }
+
+    td .actions-row {
+      flex-wrap: nowrap;
+      gap: 0.28rem;
+    }
+
     thead th {
       background: var(--surface-alt);
-      font-weight: 700;
-      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      border-block-start: 1px solid var(--border);
+    }
+
+    tbody tr {
+      transition: background-color 110ms ease-out;
+    }
+
+    tbody tr:hover td,
+    tbody tr:hover th {
+      background: var(--surface-alt);
+    }
+
+    tbody tr:last-child td,
+    tbody tr:last-child th {
+      border-block-end: 0;
     }
 
     tbody th {
@@ -361,35 +1119,20 @@
       inset-inline-start: 0;
       background: var(--surface);
       font-weight: 600;
+      transition: background-color 110ms ease-out;
     }
 
-    @container (width < 600px) {
-      table, thead, tbody, tr, th, td {
-        display: block;
-      }
-
-      thead {
-        display: none;
-      }
-
+    @container (width < 640px) {
+      table, thead, tbody, tr, th, td { display: block; }
+      thead { display: none; }
       tr {
-        margin-block-end: 1rem;
+        margin: 0 0.75rem 0.85rem;
         border: 1px solid var(--border);
-        border-radius: 6px;
+        border-radius: var(--radius-sm);
         overflow: hidden;
       }
-
-      tbody th {
-        position: sticky;
-        inset-block-start: 0;
-        z-index: 2;
-        background: var(--surface-alt);
-      }
-
-      td {
-        white-space: normal;
-      }
-
+      tbody th { position: static; background: var(--surface-alt); }
+      td { white-space: normal; }
       td[data-label]::before {
         content: attr(data-label) ": ";
         font-weight: 600;
@@ -397,46 +1140,60 @@
       }
     }
 
+    /* Dialogs — materialize smoothly */
     dialog {
       background: var(--surface);
       color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.25rem;
-      inline-size: min(460px, 92vw);
-      box-shadow: 0 18px 40px rgb(0 0 0 / 0.25);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 1.35rem 1.4rem;
+      inline-size: min(470px, 92vw);
+      box-shadow: var(--shadow-lg);
+    }
+
+    dialog[open] {
+      animation: dialogIn 200ms var(--ease-out);
+    }
+
+    @keyframes dialogIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     dialog::backdrop {
-      background-color: rgba(0, 0, 0, 0.5);
-      backdrop-filter: blur(2px);
+      background-color: rgba(15, 17, 21, 0.52);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
     }
 
     dialog h3 {
       margin: 0 0 1rem;
-      font-size: 1.1rem;
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
     }
 
     .dialog-error {
       margin: 0 0 0.75rem;
-      padding: 0.5rem 0.7rem;
-      border-radius: 6px;
-      border: 1px solid var(--danger);
+      padding: 0.55rem 0.75rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--danger-border);
       background: var(--danger-bg);
       color: var(--danger);
-      font-size: 0.85rem;
+      font-size: 0.84rem;
     }
 
     .form-group {
       display: flex;
       flex-direction: column;
-      gap: 0.25rem;
-      margin-block-end: 0.9rem;
+      gap: 0.28rem;
+      margin-block-end: 0.85rem;
     }
 
     .form-group label {
       font-weight: 600;
-      font-size: 0.875rem;
+      font-size: 0.82rem;
+      color: var(--muted);
     }
 
     .form-group input:user-invalid,
@@ -449,17 +1206,23 @@
       display: flex;
       justify-content: flex-end;
       gap: 0.5rem;
-      margin-block-start: 1rem;
+      margin-block-start: 1.1rem;
     }
 
     .muted {
       color: var(--muted);
-      font-size: 0.875rem;
+      font-size: 0.84rem;
     }
 
     .status-error-text {
       color: var(--danger);
       font-weight: 500;
+      padding: 0 1.25rem;
+    }
+
+    .panel-status {
+      padding: 0 1.25rem;
+      margin: 0.65rem 0 0.35rem;
     }
 
     .pagination-bar {
@@ -468,14 +1231,15 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 0.75rem;
-      padding: 0.75rem 1rem;
+      padding: 0.75rem 1.25rem;
       border-top: 1px solid var(--border);
-      font-size: 0.875rem;
+      background: var(--surface-alt);
+      font-size: 0.84rem;
     }
 
     .charts-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 1rem;
       margin-block-end: 1rem;
     }
@@ -483,20 +1247,23 @@
     .chart-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1rem;
+      border-radius: var(--radius);
+      padding: 1.1rem 1.25rem;
+      box-shadow: var(--shadow-sm);
     }
 
     .chart-card h3 {
-      margin: 0 0 0.75rem;
+      margin: 0 0 0.85rem;
       font-size: 0.95rem;
+      font-weight: 650;
+      letter-spacing: -0.015em;
     }
 
     .chart-legend {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.75rem;
-      margin-block-start: 0.5rem;
+      gap: 0.9rem;
+      margin-block-start: 0.6rem;
       font-size: 0.82rem;
       color: var(--muted);
     }
@@ -504,82 +1271,245 @@
     .org-depth {
       display: inline-flex;
       align-items: center;
-      gap: 0.45rem;
+      gap: 0.5rem;
     }
 
     .import-summary {
       margin-block-start: 0.75rem;
       padding: 0.75rem;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
       font-size: 0.84rem;
     }
 
     footer {
-      max-inline-size: 1200px;
+      max-inline-size: 1220px;
+      inline-size: 100%;
       margin: 0 auto;
-      padding: 0 1.5rem 2rem;
-      font-size: 0.82rem;
-      color: var(--muted);
+      padding: 0 1.75rem 2rem;
+      font-size: 0.8rem;
+      color: var(--subtle);
     }
 
     footer a {
       color: var(--accent);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    /* Responsive: collapse sidebar into horizontal nav bar */
+      @media (max-width: 960px) {
+        .app-shell {
+          grid-template-columns: 1fr;
+        }
+        .nav-indicator { display: none; }
+        [role="tab"][aria-selected="true"] { background: var(--accent-soft); }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-inline-end: 0;
+        border-block-end: 1px solid var(--border);
+        padding: 0.75rem 1rem;
+      }
+      .nav-group-label, .sidebar-links {
+        display: none;
+      }
+      [role="tablist"] {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+      }
+      [role="tab"] {
+        inline-size: auto;
+        padding: 0.42rem 0.65rem;
+      }
+      .sidebar-footer {
+        margin-block-start: 0.5rem;
+        padding-block-start: 0.5rem;
+        flex-direction: row;
+        align-items: center;
+      }
+      .role-card {
+        inline-size: 100%;
+      }
+      main, header.app-header, footer {
+        padding-inline: 1rem;
+      }
+    }
+
+    /* Accessibility: reduced motion & transparency */
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+        [role="tab"]:active, .btn:active:not(:disabled), body.has-sheet .workspace {
+          transform: none !important;
+        }
+      }
+
+    @media (prefers-reduced-transparency: reduce) {
+      header.app-header {
+        background: var(--surface);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+      dialog::backdrop {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
     }
   </style>
 </head>
 <body>
-  <header class="app-header">
-    <div class="brand">
-      <h1>EMS — Employee Management System</h1>
-      <p>SAP CAP v9 OData V4 Reference Dashboard (local mocked dev auth)</p>
-    </div>
-    <div class="auth-bar">
-      <label for="role-select">Dev user:</label>
-      <select id="role-select" aria-describedby="role-hint">
-        <option value="hr">hr (HRAdmin + Manager)</option>
-        <option value="manager">manager (Manager)</option>
-        <option value="employee">employee (Employee)</option>
-      </select>
-      <span id="role-hint" class="muted">Basic auth for local testing</span>
-      <button type="button" class="btn" id="refresh-btn">Refresh</button>
-    </div>
-  </header>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div class="brand-text">
+          <strong>EMS Portal</strong>
+          <span>SAP CAP v10</span>
+        </div>
+      </div>
 
-  <main>
-    <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+      <div role="tablist" aria-label="EMS data views" aria-orientation="vertical">
+        <div class="nav-indicator" id="nav-indicator" aria-hidden="true"></div>
+        <div class="nav-group-label">Workspace</div>
+        <button type="button" role="tab" id="tab-employees" aria-selected="true" data-panel="panel-employees">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Employees
+        </button>
+        <button type="button" role="tab" id="tab-departments" aria-selected="false" data-panel="panel-departments" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg>
+          Departments
+        </button>
+        <button type="button" role="tab" id="tab-leaves" aria-selected="false" data-panel="panel-leaves" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Leave Requests
+        </button>
+        <button type="button" role="tab" id="tab-org" aria-selected="false" data-panel="panel-org" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="4" rx="1"/><rect x="2" y="16" width="6" height="4" rx="1"/><rect x="16" y="16" width="6" height="4" rx="1"/><path d="M12 6v6M5 16v-4h14v4"/></svg>
+          Org Chart
+        </button>
 
-    <section aria-label="Summary metrics" class="kpi-grid" id="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-label">Employees</div>
-        <div class="kpi-value" id="kpi-employees">—</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Pending Leaves</div>
-        <div class="kpi-value" id="kpi-pending">—</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Departments</div>
-        <div class="kpi-value" id="kpi-departments">—</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Active Payroll</div>
-        <div class="kpi-value" id="kpi-payroll">—</div>
-      </div>
-    </section>
+        <div class="nav-group-label">Talent &amp; insights</div>
+        <button type="button" role="tab" id="tab-reviews" aria-selected="false" data-panel="panel-reviews" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg>
+          Performance Reviews
+        </button>
+        <button type="button" role="tab" id="tab-analytics" aria-selected="false" data-panel="panel-analytics" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-5"/></svg>
+          Analytics &amp; Conflicts
+        </button>
 
-    <div class="tabs">
-      <div role="tablist" aria-label="EMS data views">
-        <button type="button" role="tab" id="tab-employees" aria-selected="true" data-panel="panel-employees">Employees</button>
-        <button type="button" role="tab" id="tab-departments" aria-selected="false" data-panel="panel-departments" tabindex="-1">Departments</button>
-        <button type="button" role="tab" id="tab-leaves" aria-selected="false" data-panel="panel-leaves" tabindex="-1">Leave Requests</button>
-        <button type="button" role="tab" id="tab-org" aria-selected="false" data-panel="panel-org" tabindex="-1">Org Chart</button>
-        <button type="button" role="tab" id="tab-reviews" aria-selected="false" data-panel="panel-reviews" tabindex="-1">Performance Reviews</button>
-        <button type="button" role="tab" id="tab-analytics" aria-selected="false" data-panel="panel-analytics" tabindex="-1">Analytics &amp; Conflicts</button>
-        <button type="button" role="tab" id="tab-external" aria-selected="false" data-panel="panel-external" tabindex="-1">External Directory</button>
-        <button type="button" role="tab" id="tab-salary-history" aria-selected="false" data-panel="panel-salary-history" tabindex="-1">Salary History</button>
-        <button type="button" role="tab" id="tab-audit" aria-selected="false" data-panel="panel-audit" tabindex="-1">Audit Logs</button>
+        <div class="nav-group-label">Integrations</div>
+        <button type="button" role="tab" id="tab-external" aria-selected="false" data-panel="panel-external" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          External Directory
+        </button>
+
+        <div class="nav-group-label">Governance</div>
+        <button type="button" role="tab" id="tab-salary-history" aria-selected="false" data-panel="panel-salary-history" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          Salary History
+        </button>
+        <button type="button" role="tab" id="tab-audit" aria-selected="false" data-panel="panel-audit" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Audit Logs
+        </button>
       </div>
+
+      <div class="sidebar-footer">
+        <div class="role-card">
+          <label for="role-select">Dev user</label>
+          <select id="role-select" aria-describedby="role-hint">
+            <option value="hr">hr (HRAdmin + Manager)</option>
+            <option value="manager">manager (Manager)</option>
+            <option value="employee">employee (Employee)</option>
+          </select>
+        </div>
+        <div class="sidebar-links">
+          <a class="sidebar-link" href="/launchpad.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            Launchpad Hub
+          </a>
+          <a class="sidebar-link" href="/employees/webapp/index.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            Fiori Elements V4
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="app-header">
+        <div class="brand">
+          <h1 id="page-title">Employees</h1>
+          <p id="page-subtitle">OData V4 directory with server-side pagination and ETag concurrency</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="cmd-trigger" id="cmd-open-btn" aria-label="Quick jump command palette">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            Quick jump
+            <span class="cmd-kbd">⌘K</span>
+          </button>
+          <span class="role-pill" id="role-hint">HRAdmin</span>
+          <button type="button" class="btn btn-icon" id="theme-toggle-btn" title="Toggle light/dark theme" aria-label="Toggle light or dark theme">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+          <button type="button" class="btn" id="refresh-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+            Refresh
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" tabindex="-1">
+        <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+        <section aria-label="Summary metrics" class="kpi-grid" id="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div class="kpi-label">Active employees</div>
+              <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-employees">—</div>
+            <div class="kpi-meta" id="kpi-employees-meta">Loading directory</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div class="kpi-label">Pending leaves</div>
+              <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-pending">—</div>
+            <div class="kpi-meta" id="kpi-pending-meta">Awaiting review</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div class="kpi-label">Departments</div>
+              <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-departments">—</div>
+            <div class="kpi-meta">Cost centers active</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div class="kpi-label">Active payroll</div>
+              <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-payroll">—</div>
+            <div class="kpi-meta" id="kpi-payroll-meta">Annualized USD</div>
+          </div>
+        </section>
+
+        <div class="tabs">
 
       <section role="tabpanel" id="panel-employees" aria-labelledby="tab-employees">
         <div class="panel-card">
@@ -767,6 +1697,13 @@
       </section>
 
       <section role="tabpanel" id="panel-analytics" aria-labelledby="tab-analytics" hidden>
+        <div class="nw-status-card" id="nw-status-card">
+          <div>
+            <strong>Northwind OData V4 live feed</strong>
+            <div class="muted" id="nw-live-meta">Checking live Northwind service…</div>
+          </div>
+          <span class="badge badge-muted" id="nw-live-badge">Checking…</span>
+        </div>
         <div class="charts-grid">
           <div class="chart-card">
             <h3>Department Payroll vs Budget</h3>
@@ -821,17 +1758,18 @@
       </section>
 
       <section role="tabpanel" id="panel-external" aria-labelledby="tab-external" hidden>
-        <div class="panel-card">
+        <div class="panel-card" style="margin-block-end: 1rem;">
           <div class="panel-toolbar">
-            <h2>External Directory (Northwind OData V4)</h2>
+            <h2>External Employees (Northwind OData V4)</h2>
             <div class="actions-row">
+              <button type="button" class="btn btn-primary" id="sync-all-nw-btn" hidden>Sync All Missing</button>
               <button type="button" class="btn" id="refresh-external-btn">Load / Refresh</button>
             </div>
           </div>
-          <p class="muted" id="external-status" role="status" aria-live="polite">Read-only preview from Northwind OData V4. Click "Load / Refresh" to fetch live records.</p>
+          <p class="muted panel-status" id="external-status" role="status" aria-live="polite">Live read-only feed from Northwind OData V4.</p>
           <div tabindex="0" role="region" aria-labelledby="external-caption" class="table-wrapper">
             <table>
-              <caption id="external-caption">External Northwind employees (HRAdmin can import into local EMS)</caption>
+              <caption id="external-caption">External Northwind employees (HRAdmin can import individually or sync all missing)</caption>
               <thead>
                 <tr>
                   <th>External ID</th>
@@ -845,6 +1783,43 @@
               </thead>
               <tbody id="external-tbody"></tbody>
             </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-toolbar">
+            <h2>Partner Directory (Live Northwind Customers)</h2>
+          </div>
+          <search aria-label="Search Northwind customers">
+            <div class="filter-bar">
+              <div class="filter-field">
+                <label for="nw-cust-search">Search partners</label>
+                <input id="nw-cust-search" type="search" autocomplete="off" spellcheck="false" placeholder="Company, city, or country…">
+              </div>
+              <span class="muted" id="nw-cust-status" role="status" aria-live="polite">Ready to query Northwind Customers.</span>
+            </div>
+          </search>
+          <div tabindex="0" role="region" aria-labelledby="nw-cust-caption" class="table-wrapper">
+            <table>
+              <caption id="nw-cust-caption">Dynamic read-only partner directory fetched directly from Northwind OData V4</caption>
+              <thead>
+                <tr>
+                  <th>Customer ID</th>
+                  <th>Company</th>
+                  <th>Contact</th>
+                  <th>Location</th>
+                  <th>Phone</th>
+                </tr>
+              </thead>
+              <tbody id="nw-cust-tbody"></tbody>
+            </table>
+          </div>
+          <div class="pagination-bar" aria-label="Northwind customers pagination">
+            <span id="nw-cust-page-info" class="muted">Showing 0 of 0</span>
+            <div class="actions-row">
+              <button type="button" class="btn btn-sm" id="nw-cust-prev-btn">Prev</button>
+              <button type="button" class="btn btn-sm" id="nw-cust-next-btn">Next</button>
+            </div>
           </div>
         </div>
       </section>
@@ -902,11 +1877,13 @@
 
   <footer>
     <a href="/launchpad.html">Portal Launchpad</a> ·
-    API root: <a href="/api/ems/$metadata">/api/ems/$metadata</a> ·
+    <a href="/api/ems/$metadata">OData V4 $metadata</a> ·
     <a href="/employees/webapp/index.html">Fiori Elements V4 App</a> ·
-    Built with SAP CAP v9, SQLite, and zero frontend dependencies.
+    Built with SAP CAP v10, SQLite, and zero frontend dependencies.
     Mocked accounts are for local development only.
   </footer>
+    </div>
+  </div>
 
   <!-- Modal dialogs -->
   <dialog id="employee-dialog" closedby="any" aria-labelledby="employee-dialog-title">
@@ -1106,6 +2083,28 @@
     </form>
   </dialog>
 
+  <!-- Slide-over Employee Inspector Sheet (1:1 drag-to-dismiss with spring momentum) -->
+  <div class="sheet-backdrop" id="sheet-backdrop"></div>
+  <aside class="inspector-sheet" id="employee-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+    <div class="sheet-drag-bar" id="sheet-drag-bar" title="Drag right to dismiss">
+      <button type="button" class="btn btn-sm" id="sheet-close-btn" aria-label="Close inspector">Done</button>
+      <div class="sheet-handle-pill" aria-hidden="true"></div>
+      <span class="muted" style="font-size: 0.74rem;">Swipe →</span>
+    </div>
+    <div class="sheet-body" id="sheet-body"></div>
+    <div class="sheet-footer" id="sheet-footer"></div>
+  </aside>
+
+  <!-- Spotlight Quick Command Palette (Cmd/Ctrl + K) -->
+  <dialog class="cmd-palette" id="cmd-palette" closedby="any" aria-label="Quick command palette">
+    <div class="cmd-input-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="cmd-input" type="search" autocomplete="off" spellcheck="false" placeholder="Jump to view, employee, role, or action…">
+      <span class="cmd-kbd">Esc</span>
+    </div>
+    <ul class="cmd-list" id="cmd-list" role="listbox"></ul>
+  </dialog>
+
   <script>
     const API_BASE = '/api/ems';
     const state = {
@@ -1124,6 +2123,11 @@
       upcoming: [],
       external: [],
       externalLoaded: false,
+      nwCustomers: [],
+      nwCustCount: 0,
+      nwCustSkip: 0,
+      nwCustPageSize: 10,
+      nwCustSource: '',
     };
 
     const $ = (id) => document.getElementById(id);
@@ -1148,11 +2152,55 @@
       btn.addEventListener('click', () => $(btn.dataset.closeDialog).close());
     }
 
+    let toastTimer = null;
     function showStatus(message, kind = 'info') {
       const el = $('status-banner');
+      clearTimeout(toastTimer);
       el.textContent = message;
       el.className = `status-banner ${kind === 'error' ? 'error' : kind === 'success' ? 'success' : ''}`;
       el.hidden = !message;
+      if (message && kind === 'success') {
+        toastTimer = setTimeout(() => { el.hidden = true; }, 4200);
+      }
+    }
+
+    // Theme toggle (persists in localStorage; respects system preference when unset)
+    const savedTheme = localStorage.getItem('ems-theme');
+    if (savedTheme === 'light' || savedTheme === 'dark') {
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    }
+    $('theme-toggle-btn').addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const effectiveDark = current ? current === 'dark' : prefersDark;
+      const next = effectiveDark ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('ems-theme', next);
+    });
+
+    const AVATAR_PALETTES = [
+      ['#dbeafe', '#1e40af'],
+      ['#dcfce7', '#166534'],
+      ['#fef3c7', '#92400e'],
+      ['#f3e8ff', '#6b21a8'],
+      ['#ffe4e6', '#9f1239'],
+      ['#e0f2fe', '#075985'],
+    ];
+
+    function makeAvatar(fullName) {
+      const name = String(fullName || '?').trim();
+      const parts = name.split(/\s+/);
+      const initials = ((parts[0]?.[0] || '') + (parts[parts.length - 1]?.[0] || '')).toUpperCase() || '?';
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0;
+      const [bg, fg] = AVATAR_PALETTES[Math.abs(hash) % AVATAR_PALETTES.length];
+      const div = document.createElement('span');
+      div.className = 'avatar';
+      div.style.background = bg;
+      div.style.color = fg;
+      div.setAttribute('aria-hidden', 'true');
+      div.textContent = initials;
+      return div;
     }
 
     function authHeader() {
@@ -1307,12 +2355,37 @@
         return;
       }
 
-      tbody.replaceChildren(...filtered.map((emp) => {
+    tbody.replaceChildren(...filtered.map((emp) => {
         const tr = document.createElement('tr');
+        tr.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          openEmployeeSheet(emp);
+        });
+        const fullName = emp.fullName || `${emp.firstName} ${emp.lastName}`;
+
         const th = document.createElement('th');
-        th.textContent = emp.employeeId;
+        const idSpan = document.createElement('span');
+        idSpan.className = 'id-chip';
+        idSpan.textContent = emp.employeeId;
+        th.append(idSpan);
         tr.append(th);
-        tr.append(makeCell(emp.fullName || `${emp.firstName} ${emp.lastName}`, 'Name'));
+
+        const nameTd = document.createElement('td');
+        nameTd.dataset.label = 'Name';
+        const person = document.createElement('div');
+        person.className = 'person-cell';
+        person.append(makeAvatar(fullName));
+        const meta = document.createElement('div');
+        meta.className = 'person-meta';
+        const strong = document.createElement('strong');
+        strong.textContent = fullName;
+        const emailSub = document.createElement('span');
+        emailSub.textContent = emp.email || '';
+        meta.append(strong, emailSub);
+        person.append(meta);
+        nameTd.append(person);
+        tr.append(nameTd);
+
         tr.append(makeCell(emp.role, 'Role'));
         tr.append(makeCell(deptName.get(emp.department_ID) || '—', 'Department'));
 
@@ -1321,7 +2394,9 @@
         statusTd.append(makeBadge(emp.status));
         tr.append(statusTd);
 
-        tr.append(makeCell(fmtMoney(emp.salary), 'Salary'));
+        const salTd = makeCell(fmtMoney(emp.salary), 'Salary');
+        salTd.className = 'num';
+        tr.append(salTd);
 
         const actionsTd = document.createElement('td');
         actionsTd.dataset.label = 'Actions';
@@ -1355,7 +2430,23 @@
           tr.append(makeCell(fmtMoney(s.totalSalary), 'Total Salary'));
           tr.append(makeCell(fmtMoney(s.averageSalary), 'Avg Salary'));
           tr.append(makeCell(fmtMoney(s.budget), 'Budget'));
-          tr.append(makeCell(`${Number(s.budgetUtilizationPct).toFixed(1)}%`, 'Utilization'));
+          const utilTd = document.createElement('td');
+          utilTd.dataset.label = 'Utilization';
+          const pct = Math.max(0, Math.min(100, Number(s.budgetUtilizationPct || 0)));
+          const utilWrap = document.createElement('span');
+          utilWrap.className = 'util-wrap';
+          const bar = document.createElement('span');
+          bar.className = 'util-bar';
+          bar.setAttribute('aria-hidden', 'true');
+          const fill = document.createElement('span');
+          fill.className = `util-fill${pct > 90 ? ' high' : ''}`;
+          fill.style.width = `${pct}%`;
+          bar.append(fill);
+          const txt = document.createElement('span');
+          txt.textContent = `${Number(s.budgetUtilizationPct).toFixed(1)}%`;
+          utilWrap.append(bar, txt);
+          utilTd.append(utilWrap);
+          tr.append(utilTd);
           return tr;
         }));
       } else {
@@ -1600,14 +2691,19 @@
           const y = i * rowH + 10;
           const bW = Math.round((Number(s.budget || 0) / maxVal) * 260);
           const pW = Math.round((Number(s.totalSalary || 0) / maxVal) * 260);
+          const grp = svgEl('g', { class: 'chart-bar-group' });
+          const tip = svgEl('title');
+          tip.textContent = `${s.departmentCode} (${s.departmentName}): ${fmtMoney(s.totalSalary)} of ${fmtMoney(s.budget)} (${Number(s.budgetUtilizationPct).toFixed(1)}%)`;
+          grp.append(tip);
           const label = svgEl('text', { x: 4, y: y + 14, fill: 'currentColor', 'font-size': 12, 'font-weight': 600 });
           label.textContent = s.departmentCode;
-          svg.append(label);
-          svg.append(svgEl('rect', { x: 56, y: y + 2, width: bW, height: 14, rx: 3, fill: '#94a3b8', opacity: 0.45 }));
-          svg.append(svgEl('rect', { x: 56, y: y + 6, width: pW, height: 10, rx: 2, fill: Number(s.budgetUtilizationPct) > 90 ? '#dc2626' : '#0064d9' }));
+          grp.append(label);
+          grp.append(svgEl('rect', { x: 56, y: y + 2, width: bW, height: 14, rx: 3, fill: '#94a3b8', opacity: 0.4 }));
+          grp.append(svgEl('rect', { x: 56, y: y + 6, width: pW, height: 10, rx: 2, fill: Number(s.budgetUtilizationPct) > 90 ? '#dc2626' : '#0b5fd7' }));
           const pct = svgEl('text', { x: 326, y: y + 14, fill: 'currentColor', 'font-size': 11 });
           pct.textContent = `${Number(s.budgetUtilizationPct).toFixed(1)}%`;
-          svg.append(pct);
+          grp.append(pct);
+          svg.append(grp);
         });
         budgetHost.replaceChildren(svg);
       }
@@ -1707,7 +2803,7 @@
       const canImport = state.user === 'hr';
 
       if (errorMessage) {
-        statusEl.className = 'status-error-text';
+        statusEl.className = 'status-error-text panel-status';
         statusEl.textContent = `Could not load Northwind directory: ${errorMessage}`;
         const tr = document.createElement('tr');
         const td = document.createElement('td');
@@ -1720,7 +2816,7 @@
       }
 
       if (!rows.length) {
-        statusEl.className = 'muted';
+        statusEl.className = 'muted panel-status';
         statusEl.textContent = state.externalLoaded
           ? 'No employees returned by Northwind OData V4.'
           : 'Read-only preview from Northwind OData V4. Click "Load / Refresh" to fetch live records.';
@@ -1734,7 +2830,7 @@
         return;
       }
 
-      statusEl.className = 'muted';
+      statusEl.className = 'muted panel-status';
       statusEl.textContent = `Loaded ${rows.length} record(s) from Northwind OData V4.`;
       tbody.replaceChildren(...rows.map((emp) => {
         const tr = document.createElement('tr');
@@ -1780,6 +2876,105 @@
       $('import-dialog').showModal();
     }
 
+    function renderNwCustomers(errorMessage = '') {
+      const tbody = $('nw-cust-tbody');
+      const statusEl = $('nw-cust-status');
+      const infoEl = $('nw-cust-page-info');
+      $('nw-cust-prev-btn').disabled = state.nwCustSkip <= 0;
+      $('nw-cust-next-btn').disabled = state.nwCustSkip + state.nwCustPageSize >= state.nwCustCount;
+
+      if (errorMessage) {
+        statusEl.textContent = `Northwind Customers unavailable: ${errorMessage}`;
+        infoEl.textContent = 'Showing 0 of 0';
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5; td.className = 'muted'; td.textContent = 'Failed to fetch live Northwind Customers.';
+        tr.append(td); tbody.replaceChildren(tr);
+        return;
+      }
+
+      const start = state.nwCustCount === 0 ? 0 : state.nwCustSkip + 1;
+      const end = Math.min(state.nwCustSkip + state.nwCustomers.length, state.nwCustCount);
+      infoEl.textContent = `Showing ${start}–${end} of ${state.nwCustCount}`;
+      statusEl.textContent = state.nwCustSource
+        ? `Source: ${state.nwCustSource === 'live' ? 'Live Northwind OData V4' : 'Local mock fixture'} (${state.nwCustCount} partner(s))`
+        : 'Ready to query Northwind Customers.';
+
+      if (!state.nwCustomers.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5; td.className = 'muted'; td.textContent = 'No matching Northwind customers.';
+        tr.append(td); tbody.replaceChildren(tr);
+        return;
+      }
+
+      tbody.replaceChildren(...state.nwCustomers.map((c) => {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        const idSpan = document.createElement('span');
+        idSpan.className = 'id-chip';
+        idSpan.textContent = c.customerId;
+        th.append(idSpan); tr.append(th);
+        tr.append(makeCell(c.companyName, 'Company'));
+        tr.append(makeCell(c.contactName ? `${c.contactName}${c.contactTitle ? ` (${c.contactTitle})` : ''}` : '—', 'Contact'));
+        tr.append(makeCell([c.city, c.country].filter(Boolean).join(', ') || '—', 'Location'));
+        tr.append(makeCell(c.phone || '—', 'Phone'));
+        return tr;
+      }));
+    }
+
+    let nwCustSeq = 0;
+    async function loadNwCustomers() {
+      if (state.user === 'employee') return;
+      const seq = ++nwCustSeq;
+      const search = $('nw-cust-search').value.trim();
+      const safeSearch = encodeURIComponent(search.replace(/'/g, "''"));
+      $('nw-cust-status').textContent = 'Loading Northwind Customers…';
+      try {
+        const res = await api(
+          'GET',
+          `/externalCustomers(top=${state.nwCustPageSize},skip=${state.nwCustSkip},search='${safeSearch}')`
+        );
+        if (seq !== nwCustSeq) return;
+        state.nwCustomers = res.items || [];
+        state.nwCustCount = Number(res.totalCount || 0);
+        state.nwCustSource = res.source || 'live';
+        renderNwCustomers();
+      } catch (err) {
+        if (seq !== nwCustSeq) return;
+        state.nwCustomers = [];
+        state.nwCustCount = 0;
+        renderNwCustomers(err.message);
+      }
+    }
+
+    async function probeNorthwindStatus() {
+      const meta = $('nw-live-meta');
+      const badge = $('nw-live-badge');
+      if (state.user === 'employee') {
+        meta.textContent = 'Switch dev user to manager or hr to view live Northwind metrics.';
+        badge.className = 'badge badge-muted';
+        badge.textContent = 'Restricted';
+        return;
+      }
+      try {
+        const [emps, custs] = await Promise.all([
+          api('GET', '/externalEmployees()'),
+          api('GET', "/externalCustomers(top=1,skip=0,search='')"),
+        ]);
+        const empList = emps.value || [];
+        const imported = empList.filter((e) => e.alreadyImported).length;
+        const src = custs.source === 'mock' ? 'Mock' : 'Live';
+        meta.textContent = `${empList.length} external employees (${imported} synced) · ${custs.totalCount} live partner companies from services.odata.org`;
+        badge.className = `badge ${custs.source === 'mock' ? 'badge-warn' : 'badge-ok'}`;
+        badge.textContent = `${src} · Connected`;
+      } catch (err) {
+        meta.textContent = `Northwind unreachable: ${err.message}`;
+        badge.className = 'badge badge-danger';
+        badge.textContent = 'Offline';
+      }
+    }
+
     let externalSeq = 0;
 
     async function loadExternal() {
@@ -1789,9 +2984,12 @@
       const statusEl = $('external-status');
       btn.disabled = true;
       btn.setAttribute('aria-busy', 'true');
-      statusEl.textContent = 'Loading from Northwind OData V4...';
+      statusEl.textContent = 'Loading from Northwind OData V4…';
       try {
-        const res = await api('GET', '/externalEmployees()');
+        const [res] = await Promise.all([
+          api('GET', '/externalEmployees()'),
+          loadNwCustomers(),
+        ]);
         if (seq !== externalSeq) return;
         state.external = res.value || [];
         state.externalLoaded = true;
@@ -1811,11 +3009,22 @@
 
     function renderKpis() {
       const emps = state.allEmployees.length ? state.allEmployees : state.employees;
-      $('kpi-employees').textContent = String(emps.filter((e) => e.status !== 'Terminated').length);
-      $('kpi-pending').textContent = String(state.leaves.filter((l) => l.status === 'Pending').length);
+      const activeCnt = emps.filter((e) => e.status === 'Active').length;
+      const onLeaveCnt = emps.filter((e) => e.status === 'OnLeave').length;
+      const nonTerm = emps.filter((e) => e.status !== 'Terminated').length;
+      $('kpi-employees').textContent = String(nonTerm);
+      $('kpi-employees-meta').textContent = `${activeCnt} active, ${onLeaveCnt} on leave`;
+      const pendingCnt = state.leaves.filter((l) => l.status === 'Pending').length;
+      $('kpi-pending').textContent = String(pendingCnt);
+      $('kpi-pending-meta').textContent = pendingCnt === 1 ? '1 request awaiting review' : `${pendingCnt} requests awaiting review`;
       $('kpi-departments').textContent = String(state.departments.length);
       const payroll = state.summary.reduce((sum, s) => sum + Number(s.totalSalary || 0), 0);
       $('kpi-payroll').textContent = state.summary.length ? fmtMoney(payroll) : 'Restricted';
+      $('kpi-payroll-meta').textContent = state.summary.length && nonTerm
+        ? `Avg ${fmtMoney(payroll / nonTerm)} per employee`
+        : 'Manager or HRAdmin only';
+      const roleLabels = { hr: 'HRAdmin + Manager', manager: 'Manager', employee: 'Employee' };
+      $('role-hint').textContent = roleLabels[state.user] || state.user;
     }
 
     function buildEmployeesPageUrl() {
@@ -1870,6 +3079,7 @@
       // Update role-gated UI immediately so stale privileged rows/buttons never linger on switch or error
       $('new-employee-btn').hidden = user !== 'hr';
       $('bulk-import-btn').hidden = user !== 'hr';
+      $('sync-all-nw-btn').hidden = user !== 'hr';
       $('export-csv-btn').hidden = user === 'employee';
       $('new-review-btn').hidden = user === 'employee';
       $('tab-external').hidden = user === 'employee';
@@ -1953,6 +3163,7 @@
         renderReviews();
         renderAnalytics();
         renderKpis();
+        probeNorthwindStatus();
 
         if (user === 'hr') {
           const [audit, history] = await Promise.all([
@@ -2120,6 +3331,18 @@
     const tabs = [...document.querySelectorAll('[role="tab"]')];
     const panels = [...document.querySelectorAll('[role="tabpanel"]')];
 
+    const TAB_META = {
+      'tab-employees': ['Employees', 'OData V4 directory with server-side pagination and ETag concurrency'],
+      'tab-departments': ['Departments', 'Headcount, annualized payroll, and budget utilization'],
+      'tab-leaves': ['Leave Requests', 'Annual leave balance checks and manager approval workflows'],
+      'tab-org': ['Org Chart', 'Depth-first reporting hierarchy with cycle protection'],
+      'tab-reviews': ['Performance Reviews', 'CAP draft-enabled authoring from Draft to Completed'],
+      'tab-analytics': ['Analytics & Conflicts', 'Budget utilization, workforce status, and overlap windows'],
+      'tab-external': ['External Directory', 'Read-only Northwind OData V4 feed with HRAdmin import'],
+      'tab-salary-history': ['Salary History', 'Structured compensation changes recorded on promote'],
+      'tab-audit': ['Audit Logs', 'Transactional trail of lifecycle, workflow, and import events'],
+    };
+
     function selectTab(selected) {
       for (const tab of tabs) {
         const active = tab === selected;
@@ -2129,9 +3352,15 @@
       for (const panel of panels) {
         panel.hidden = panel.id !== selected.dataset.panel;
       }
+      const meta = TAB_META[selected.id];
+      if (meta) {
+        $('page-title').textContent = meta[0];
+        $('page-subtitle').textContent = meta[1];
+      }
       if (selected.id === 'tab-external' && !state.externalLoaded && state.user !== 'employee') {
         loadExternal();
       }
+      moveNavIndicator(selected);
     }
 
     for (const tab of tabs) {
@@ -2166,7 +3395,7 @@
 
     $('refresh-btn').addEventListener('click', () => {
       showStatus('');
-      loadAll();
+    loadAll();
     });
 
     let searchDebounce = null;
@@ -2363,6 +3592,42 @@
 
     $('refresh-external-btn').addEventListener('click', () => loadExternal());
 
+    let nwCustDebounce = null;
+    $('nw-cust-search').addEventListener('input', () => {
+      clearTimeout(nwCustDebounce);
+      nwCustDebounce = setTimeout(() => { state.nwCustSkip = 0; loadNwCustomers(); }, 220);
+    });
+    $('nw-cust-prev-btn').addEventListener('click', () => {
+      state.nwCustSkip = Math.max(0, state.nwCustSkip - state.nwCustPageSize);
+      loadNwCustomers();
+    });
+    $('nw-cust-next-btn').addEventListener('click', () => {
+      state.nwCustSkip += state.nwCustPageSize;
+      loadNwCustomers();
+    });
+
+    $('sync-all-nw-btn').addEventListener('click', async () => {
+      const btn = $('sync-all-nw-btn');
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = 'Syncing…';
+      try {
+        const deptId = state.departments[0]?.ID || null;
+        const res = await api('POST', '/syncNorthwindEmployees', {
+          defaultDepartment_ID: deptId,
+          defaultSalary: 88000,
+        });
+        showStatus(`Northwind sync complete: ${res.importedCount} imported, ${res.skippedCount} already present.`, 'success');
+        await loadAll();
+        await loadExternal();
+      } catch (err) {
+        showStatus(`Northwind sync failed: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sync All Missing';
+      }
+    });
+
     $('import-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const submitBtn = e.target.querySelector('button[type="submit"]');
@@ -2392,6 +3657,423 @@
         submitBtn.disabled = false;
       }
     });
+
+    // === Fluid Apple-style Motion Engine (Zero Dependencies) ===
+    const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // 1. Critically-damped / under-damped spring driver (always starts from live presentation value + velocity)
+    function createSpring({ value = 0, damping = 1.0, response = 0.34, onUpdate, onRest }) {
+      let current = value;
+      let velocity = 0;
+      let target = value;
+      let rafId = 0;
+      let lastTime = 0;
+
+      function step(now) {
+        const dt = Math.min(0.032, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        const omega = (2 * Math.PI) / response;
+        const stiffness = omega * omega;
+        const c = 2 * damping * omega;
+        const force = -stiffness * (current - target) - c * velocity;
+        velocity += force * dt;
+        current += velocity * dt;
+        onUpdate(current);
+        if (Math.abs(current - target) < 0.15 && Math.abs(velocity) < 0.8) {
+          current = target;
+          velocity = 0;
+          rafId = 0;
+          onUpdate(current);
+          if (onRest) onRest();
+          return;
+        }
+        rafId = requestAnimationFrame(step);
+      }
+
+      return {
+        get value() { return current; },
+        get velocity() { return velocity; },
+        snap(v) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+          current = target = v;
+          velocity = 0;
+          onUpdate(v);
+        },
+        to(nextTarget, opts = {}) {
+          if (opts.damping !== undefined) damping = opts.damping;
+          if (opts.response !== undefined) response = opts.response;
+          if (opts.velocity !== undefined) velocity = opts.velocity;
+          target = nextTarget;
+          if (reducedMotion()) {
+            this.snap(nextTarget);
+            if (onRest) onRest();
+            return;
+          }
+          if (!rafId) {
+            lastTime = performance.now();
+            rafId = requestAnimationFrame(step);
+          }
+        },
+        stop() {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        },
+      };
+    }
+
+    // Apple WWDC 2018 momentum projection & rubber-band helpers
+    function projectMomentum(velocityPxPerSec, decelerationRate = 0.998) {
+      return (velocityPxPerSec / 1000) * decelerationRate / (1 - decelerationRate);
+    }
+
+    function rubberband(overshoot, dimension, constant = 0.55) {
+      return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
+    }
+
+    // 2. Interruptible spring-animated sidebar active pill
+    const navIndicator = $('nav-indicator');
+    const navTablist = document.querySelector('[role="tablist"]');
+    const navY = createSpring({
+      value: 0, damping: 1.0, response: 0.30,
+      onUpdate: (y) => { navIndicator.style.transform = `translate3d(0, ${y}px, 0)`; },
+    });
+    const navH = createSpring({
+      value: 38, damping: 1.0, response: 0.30,
+      onUpdate: (h) => { navIndicator.style.height = `${h}px`; },
+    });
+    let navPlaced = false;
+
+    function moveNavIndicator(tab) {
+      if (!tab || window.innerWidth <= 960) return;
+      const listRect = navTablist.getBoundingClientRect();
+      const tabRect = tab.getBoundingClientRect();
+      const y = tabRect.top - listRect.top;
+      const h = tabRect.height;
+      navIndicator.style.opacity = '1';
+      if (!navPlaced) {
+        navY.snap(y);
+        navH.snap(h);
+        navPlaced = true;
+      } else {
+        navY.to(y);
+        navH.to(h);
+      }
+    }
+    window.addEventListener('resize', () => {
+      const active = document.querySelector('[role="tab"][aria-selected="true"]');
+      if (active) {
+        navPlaced = false;
+        moveNavIndicator(active);
+      }
+    });
+
+    // 3. Scroll-edge soft chrome under sticky header
+    const appHeader = document.querySelector('header.app-header');
+    window.addEventListener('scroll', () => {
+      appHeader.classList.toggle('is-scrolled', window.scrollY > 4);
+    }, { passive: true });
+
+    // 4. Spatial continuity: anchor dialog materialize origin to triggering button
+    document.addEventListener('pointerdown', (e) => {
+      const trigger = e.target.closest('button, a');
+      if (!trigger) return;
+      const r = trigger.getBoundingClientRect();
+      const ox = Math.round(((r.left + r.width / 2) / window.innerWidth) * 100);
+      const oy = Math.round(((r.top + r.height / 2) / window.innerHeight) * 100);
+      for (const dlg of document.querySelectorAll('dialog:not(.cmd-palette)')) {
+        dlg.style.setProperty('--dialog-origin', `${ox}% ${oy}%`);
+      }
+    }, true);
+
+    // 5. Slide-over Employee Inspector Sheet with 1:1 Pointer Drag + Velocity Handoff + Rubber-Banding
+    const sheetEl = $('employee-sheet');
+    const sheetBackdrop = $('sheet-backdrop');
+    const sheetDragBar = $('sheet-drag-bar');
+    let sheetOpen = false;
+    let sheetWidth = 420;
+    const sheetSpring = createSpring({
+      value: 440,
+      damping: 0.92,
+      response: 0.34,
+      onUpdate: (x) => {
+        sheetEl.style.transform = `translate3d(${x}px, 0, 0)`;
+      },
+      onRest: () => {
+        if (!sheetOpen) sheetEl.hidden = true;
+      },
+    });
+
+    function closeEmployeeSheet(velocity = 0) {
+      if (!sheetOpen) return;
+      sheetOpen = false;
+      document.body.classList.remove('has-sheet');
+      sheetBackdrop.classList.remove('open');
+      sheetSpring.to(sheetWidth + 40, { damping: 0.95, response: 0.28, velocity });
+    }
+
+    async function openEmployeeSheet(emp) {
+      const fullName = emp.fullName || `${emp.firstName} ${emp.lastName}`;
+      const dept = state.departments.find((d) => d.ID === emp.department_ID);
+      const orgNode = state.orgNodes.find((n) => n.id === emp.ID);
+      const directReports = state.orgNodes.filter((n) => n.managerId === emp.ID);
+      const body = $('sheet-body');
+      const footer = $('sheet-footer');
+
+      const profile = document.createElement('div');
+      profile.className = 'sheet-profile';
+      profile.append(makeAvatar(fullName));
+      const pText = document.createElement('div');
+      const h3 = document.createElement('h3');
+      h3.id = 'sheet-title';
+      h3.textContent = fullName;
+      const roleP = document.createElement('p');
+      roleP.textContent = `${emp.role} · ${emp.employeeId}`;
+      pText.append(h3, roleP);
+      profile.append(pText);
+
+      const details = document.createElement('div');
+      details.className = 'sheet-section';
+      const dTitle = document.createElement('h4');
+      dTitle.textContent = 'Employment details';
+      details.append(dTitle);
+      const kv = (k, v) => {
+        const row = document.createElement('div');
+        row.className = 'sheet-kv';
+        const s = document.createElement('span'); s.textContent = k;
+        const st = document.createElement('strong'); st.textContent = v;
+        row.append(s, st);
+        return row;
+      };
+      const statusRow = document.createElement('div');
+      statusRow.className = 'sheet-kv';
+      const stLbl = document.createElement('span'); stLbl.textContent = 'Status';
+      statusRow.append(stLbl, makeBadge(emp.status));
+      details.append(
+        statusRow,
+        kv('Email', emp.email || '—'),
+        kv('Department', dept ? `${dept.code} — ${dept.name}` : 'Unassigned'),
+        kv('Hire date', emp.hireDate || '—'),
+        kv('Annual salary', fmtMoney(emp.salary)),
+        kv('Manager', orgNode?.managerName || 'Root (no manager)'),
+        kv('Direct reports', `${directReports.length}${orgNode ? ` (${orgNode.totalTeamSize} total)` : ''}`)
+      );
+
+      const leaveSec = document.createElement('div');
+      leaveSec.className = 'sheet-section';
+      const lTitle = document.createElement('h4');
+      lTitle.textContent = `Annual leave balance (${new Date().getUTCFullYear()})`;
+      const lText = document.createElement('div');
+      lText.className = 'muted';
+      lText.textContent = 'Loading balance…';
+      leaveSec.append(lTitle, lText);
+
+      body.replaceChildren(profile, details, leaveSec);
+
+      const canManage = state.user === 'hr' && emp.status !== 'Terminated';
+      if (canManage) {
+        footer.replaceChildren(
+          makeBtn('Promote', '', () => { closeEmployeeSheet(); openPromote(emp); }),
+          makeBtn('Transfer', '', () => { closeEmployeeSheet(); openTransfer(emp); }),
+          makeBtn('Terminate', 'btn-danger', () => { closeEmployeeSheet(); terminateEmployee(emp); })
+        );
+      } else {
+        const note = document.createElement('span');
+        note.className = 'muted';
+        note.textContent = emp.status === 'Terminated' ? 'Employee record is closed.' : 'Switch to hr user to modify.';
+        footer.replaceChildren(note);
+      }
+
+      sheetEl.hidden = false;
+      sheetWidth = sheetEl.getBoundingClientRect().width || 410;
+      if (!sheetOpen) sheetSpring.snap(sheetWidth + 40);
+      sheetOpen = true;
+      document.body.classList.add('has-sheet');
+      sheetBackdrop.classList.add('open');
+      sheetSpring.to(0, { damping: 0.94, response: 0.34, velocity: 0 });
+
+      try {
+        const safeEmpId = encodeURIComponent(emp.employeeId.replace(/'/g, "''"));
+        const yr = new Date().getUTCFullYear();
+        const b = await api('GET', `/employeeLeaveBalance(employeeId='${safeEmpId}',year=${yr})`);
+        const pct = Math.max(0, Math.min(100, (Number(b.remainingDays) / Math.max(1, Number(b.annualAllowance))) * 100));
+        const meter = document.createElement('div');
+        meter.className = 'util-bar';
+        meter.style.inlineSize = '100%';
+        const fill = document.createElement('span');
+        fill.className = `util-fill${pct < 20 ? ' high' : ''}`;
+        fill.style.width = `${pct}%`;
+        meter.append(fill);
+        lText.className = '';
+        lText.textContent = `${b.remainingDays} of ${b.annualAllowance} days remaining (${b.usedApprovedDays} approved, ${b.pendingDays} pending)`;
+        leaveSec.append(meter);
+      } catch (err) {
+        lText.textContent = `Balance unavailable: ${err.message}`;
+      }
+    }
+
+    $('sheet-close-btn').addEventListener('click', () => closeEmployeeSheet());
+    sheetBackdrop.addEventListener('click', () => closeEmployeeSheet());
+
+    // 1:1 Pointer Drag-to-Dismiss on Inspector Sheet
+    let dragState = null;
+    sheetDragBar.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      sheetDragBar.setPointerCapture(e.pointerId);
+      sheetSpring.stop();
+      const liveX = sheetSpring.value;
+      dragState = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        grabOffset: liveX,
+        history: [{ x: liveX, t: performance.now() }],
+      };
+    });
+    sheetDragBar.addEventListener('pointermove', (e) => {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      const rawX = dragState.grabOffset + (e.clientX - dragState.startX);
+      const x = rawX < 0 ? -rubberband(-rawX, sheetWidth, 0.45) : rawX;
+      sheetSpring.snap(x);
+      const now = performance.now();
+      dragState.history.push({ x, t: now });
+      dragState.history = dragState.history.filter((p) => now - p.t < 90);
+    });
+    function finishSheetDrag(e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      const h = dragState.history;
+      let velocity = 0;
+      if (h.length >= 2) {
+        const dt = (h[h.length - 1].t - h[0].t) / 1000;
+        if (dt > 0.005) velocity = (h[h.length - 1].x - h[0].x) / dt;
+      }
+      const liveX = sheetSpring.value;
+      const projected = liveX + projectMomentum(velocity, 0.996);
+      dragState = null;
+      if (projected > sheetWidth * 0.42) {
+        closeEmployeeSheet(velocity);
+      } else {
+        sheetSpring.to(0, { damping: 0.84, response: 0.32, velocity });
+      }
+    }
+    sheetDragBar.addEventListener('pointerup', finishSheetDrag);
+    sheetDragBar.addEventListener('pointercancel', finishSheetDrag);
+
+    // 6. Command-K Spotlight Quick Jump Palette
+    const cmdPalette = $('cmd-palette');
+    const cmdInput = $('cmd-input');
+    const cmdList = $('cmd-list');
+    let cmdItems = [];
+    let cmdActiveIdx = 0;
+
+    function buildCommandItems(query) {
+      const q = query.trim().toLowerCase();
+      const base = [
+        ...tabs.filter((t) => !t.hidden).map((t) => ({
+          label: `Go to ${t.textContent.trim()}`,
+          meta: 'View',
+          run: () => selectTab(t),
+        })),
+        { label: 'Toggle light / dark theme', meta: 'Appearance', run: () => $('theme-toggle-btn').click() },
+        { label: 'Refresh data', meta: 'Action', run: () => loadAll() },
+        { label: 'Open Portal Launchpad', meta: 'Link', run: () => { window.location.href = '/launchpad.html'; } },
+        { label: 'Open Fiori Elements V4', meta: 'Link', run: () => { window.location.href = '/employees/webapp/index.html'; } },
+        ...(state.user === 'hr' ? [
+          { label: 'New employee', meta: 'Action', run: () => $('new-employee-btn').click() },
+          { label: 'Bulk import CSV', meta: 'Action', run: () => $('bulk-import-btn').click() },
+        ] : []),
+        ...(state.user !== 'employee' ? [
+          { label: 'Export employees CSV', meta: 'Action', run: () => exportEmployeesCsv() },
+        ] : []),
+        ...['hr', 'manager', 'employee'].map((u) => ({
+          label: `Switch dev user to ${u}`,
+          meta: 'Role',
+          run: async () => { $('role-select').value = u; state.user = u; await loadAll(); },
+        })),
+        ...state.allEmployees.slice(0, 20).map((e) => ({
+          label: `${e.fullName || e.lastName} (${e.employeeId})`,
+          meta: 'Employee',
+          run: () => {
+            const full = state.employees.find((x) => x.ID === e.ID) || e;
+            openEmployeeSheet(full);
+          },
+        })),
+      ];
+      return q ? base.filter((item) => `${item.label} ${item.meta}`.toLowerCase().includes(q)) : base;
+    }
+
+    function renderCommands() {
+      cmdItems = buildCommandItems(cmdInput.value);
+      cmdActiveIdx = Math.min(cmdActiveIdx, Math.max(0, cmdItems.length - 1));
+      if (!cmdItems.length) {
+        const li = document.createElement('li');
+        li.className = 'cmd-item muted';
+        li.textContent = 'No matching commands or employees.';
+        cmdList.replaceChildren(li);
+        return;
+      }
+      cmdList.replaceChildren(...cmdItems.map((item, i) => {
+        const li = document.createElement('li');
+        li.id = `cmd-opt-${i}`;
+        li.className = 'cmd-item';
+        li.setAttribute('role', 'option');
+        li.setAttribute('aria-selected', String(i === cmdActiveIdx));
+        const left = document.createElement('span'); left.textContent = item.label;
+        const right = document.createElement('span'); right.textContent = item.meta;
+        li.append(left, right);
+        li.addEventListener('click', () => { cmdPalette.close(); item.run(); });
+        return li;
+      }));
+      if (cmdItems.length) {
+        cmdInput.setAttribute('aria-activedescendant', `cmd-opt-${cmdActiveIdx}`);
+        const activeEl = $(`cmd-opt-${cmdActiveIdx}`);
+        if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+      } else {
+        cmdInput.removeAttribute('aria-activedescendant');
+      }
+    }
+
+    function openCommandPalette() {
+      cmdInput.value = '';
+      cmdActiveIdx = 0;
+      renderCommands();
+      cmdPalette.showModal();
+      cmdInput.focus();
+    }
+
+    $('cmd-open-btn').addEventListener('click', openCommandPalette);
+    cmdInput.addEventListener('input', () => { cmdActiveIdx = 0; renderCommands(); });
+    cmdInput.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        cmdActiveIdx = (cmdActiveIdx + 1) % Math.max(1, cmdItems.length);
+        renderCommands();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        cmdActiveIdx = (cmdActiveIdx - 1 + Math.max(1, cmdItems.length)) % Math.max(1, cmdItems.length);
+        renderCommands();
+      } else if (e.key === 'Enter' && cmdItems[cmdActiveIdx]) {
+        e.preventDefault();
+        const item = cmdItems[cmdActiveIdx];
+        cmdPalette.close();
+        item.run();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        cmdPalette.close();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (cmdPalette.open) cmdPalette.close();
+        else openCommandPalette();
+      } else if (e.key === 'Escape' && sheetOpen) {
+        closeEmployeeSheet();
+      }
+    });
+
+    // Place initial sidebar pill cleanly after first paint
+    requestAnimationFrame(() => moveNavIndicator(document.querySelector('[role="tab"][aria-selected="true"]')));
 
     loadAll();
   </script>

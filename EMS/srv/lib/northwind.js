@@ -4,6 +4,7 @@ const DEFAULT_NORTHWIND_URL = 'https://services.odata.org/V4/Northwind/Northwind
 const DEFAULT_TIMEOUT_MS = 8000;
 const MAX_NORTHWIND_ID = 9999999999999; // NW-<id> fits within ems.Employees.employeeId String(16)
 const SELECT_FIELDS = 'EmployeeID,FirstName,LastName,Title,HireDate,City,Country';
+const CUSTOMER_SELECT_FIELDS = 'CustomerID,CompanyName,ContactName,ContactTitle,City,Country,Phone';
 
 // Deterministic sample fixture used ONLY when NORTHWIND_MOCK=true (e.g., CI/tests).
 const MOCK_EMPLOYEES = Object.freeze([
@@ -33,6 +34,45 @@ const MOCK_EMPLOYEES = Object.freeze([
     HireDate: '1992-04-01T00:00:00Z',
     City: 'Kirkland',
     Country: 'USA',
+  }),
+]);
+
+const MOCK_CUSTOMERS = Object.freeze([
+  Object.freeze({
+    CustomerID: 'ALFKI',
+    CompanyName: 'Alfreds Futterkiste',
+    ContactName: 'Maria Anders',
+    ContactTitle: 'Sales Representative',
+    City: 'Berlin',
+    Country: 'Germany',
+    Phone: '030-0074321',
+  }),
+  Object.freeze({
+    CustomerID: 'ANATR',
+    CompanyName: 'Ana Trujillo Emparedados y helados',
+    ContactName: 'Ana Trujillo',
+    ContactTitle: 'Owner',
+    City: 'México D.F.',
+    Country: 'Mexico',
+    Phone: '(5) 555-4729',
+  }),
+  Object.freeze({
+    CustomerID: 'BERGS',
+    CompanyName: 'Berglunds snabbköp',
+    ContactName: 'Christina Berglund',
+    ContactTitle: 'Order Administrator',
+    City: 'Luleå',
+    Country: 'Sweden',
+    Phone: '0921-12 34 65',
+  }),
+  Object.freeze({
+    CustomerID: 'BONAP',
+    CompanyName: "Bon app'",
+    ContactName: 'Laurence Lebihan',
+    ContactTitle: 'Owner',
+    City: 'Marseille',
+    Country: 'France',
+    Phone: '91.24.45.40',
   }),
 ]);
 
@@ -190,13 +230,81 @@ async function fetchNorthwindEmployee(rawId, opts = {}) {
   return mapNorthwindEmployee(payload);
 }
 
+function mapNorthwindCustomer(raw) {
+  if (!raw || typeof raw !== 'object' || !raw.CustomerID) {
+    throw new NorthwindError(502, 'Northwind returned an unexpected customer record.');
+  }
+  return {
+    customerId: clip(raw.CustomerID, 16),
+    companyName: clip(raw.CompanyName, 120) || 'Unknown',
+    contactName: clip(raw.ContactName, 80) || null,
+    contactTitle: clip(raw.ContactTitle, 80) || null,
+    city: clip(raw.City, 60) || null,
+    country: clip(raw.Country, 60) || null,
+    phone: clip(raw.Phone, 40) || null,
+  };
+}
+
+function isMockMode(opts = {}) {
+  return opts.mock !== undefined ? Boolean(opts.mock) : process.env.NORTHWIND_MOCK === 'true';
+}
+
+async function fetchNorthwindCustomers(opts = {}) {
+  const { mock, baseUrl, timeoutMs, fetchImpl } = resolveOptions(opts);
+  const rawTop = Number(opts.top ?? 10);
+  const top = Number.isInteger(rawTop) && rawTop >= 1 && rawTop <= 50 ? rawTop : 10;
+  const rawSkip = Number(opts.skip ?? 0);
+  const skip = Number.isInteger(rawSkip) && rawSkip >= 0 ? rawSkip : 0;
+  const search = String(opts.search ?? '').trim();
+
+  if (mock) {
+    const q = search.toLowerCase();
+    const filtered = q
+      ? MOCK_CUSTOMERS.filter((c) =>
+          `${c.CustomerID} ${c.CompanyName} ${c.ContactName} ${c.City} ${c.Country}`.toLowerCase().includes(q)
+        )
+      : [...MOCK_CUSTOMERS];
+    return {
+      source: 'mock',
+      totalCount: filtered.length,
+      items: filtered.slice(skip, skip + top).map(mapNorthwindCustomer),
+    };
+  }
+
+  const parts = [
+    `$select=${CUSTOMER_SELECT_FIELDS}`,
+    '$orderby=CompanyName',
+    '$count=true',
+    `$top=${top}`,
+    `$skip=${skip}`,
+  ];
+  if (search) {
+    const escaped = search.replace(/'/g, "''");
+    const encoded = encodeURIComponent(`contains(CompanyName,'${escaped}') or contains(City,'${escaped}') or contains(Country,'${escaped}')`);
+    parts.push(`$filter=${encoded}`);
+  }
+  const url = `${baseUrl}Customers?${parts.join('&')}`;
+  const payload = await fetchJson(url, { timeoutMs, fetchImpl });
+  if (!payload || !Array.isArray(payload.value)) {
+    throw new NorthwindError(502, 'Northwind Customers response is missing the OData value array.');
+  }
+  return {
+    source: 'live',
+    totalCount: Number(payload['@odata.count'] ?? payload.value.length),
+    items: payload.value.map(mapNorthwindCustomer),
+  };
+}
+
 module.exports = {
   DEFAULT_NORTHWIND_URL,
   DEFAULT_TIMEOUT_MS,
   MAX_NORTHWIND_ID,
   NorthwindError,
+  isMockMode,
   mapNorthwindEmployee,
+  mapNorthwindCustomer,
   buildSyntheticEmail,
   fetchNorthwindEmployees,
   fetchNorthwindEmployee,
+  fetchNorthwindCustomers,
 };

@@ -5,15 +5,17 @@
 
 An open-source reference repository built with the [SAP Cloud Application Programming Model (CAP)](https://cap.cloud.sap/docs/) demonstrating practical, reusable patterns for enterprise Node.js/OData V4 services, SAP BTP Cloud Foundry deployment templates, and Claude / Joule Studio integration.
 
-![EMS Portal Launchpad](./docs/screenshots/ems-launchpad.png)
+![EMS Portal Dashboard](./docs/screenshots/ems-dashboard.png)
 
-![EMS Analytics & Leave Conflicts](./docs/screenshots/ems-analytics.png)
+![EMS Live Northwind Sync](./docs/screenshots/ems-northwind.png)
+
+![EMS Employee Inspector Sheet](./docs/screenshots/ems-inspector.png)
 
 ## Projects
 
 | Folder | Description |
 | --- | --- |
-| [`EMS/`](./EMS) | **Employee Management System (v2.0.0)** — Full-fledged CAP v9 portal featuring org hierarchy (`orgChart`, cycle checks, report reassignment), CAP draft-enabled `PerformanceReviews` (`@odata.draft.enabled`, `ReviewCompleted`), ETag optimistic concurrency (`428`/`412`), bulk RFC 4180 CSV import, server-side pagination, lifecycle actions (`promote`, `transfer`, `terminate`), leave workflows (`approve`, `decline`, `cancel`, 20-day allowance), RBAC, `AuditLogs`, `SalaryHistory`, HR analytics + pure SVG charts, Northwind OData V4 mashup, stdio MCP server ([`EMS/mcp/`](./EMS/mcp)), BTP CF templates (`xs-security.json`, `mta.yaml`), multi-entity Fiori Elements V4 app + Launchpad hub, OpenAPI 3.0.2, and [`docs/interview-guide.md`](./docs/interview-guide.md). |
+| [`EMS/`](./EMS) | **Employee Management System (v2.1.0)** — SAP CAP v10 + Express 5 portal featuring a redesigned sidebar UI with Apple-inspired springs, drag-to-dismiss Inspector sheet, `⌘K` Quick jump, live **Northwind OData V4** `Employees` + `Customers` feed & one-click batch sync, org hierarchy (`orgChart`), CAP draft-enabled `PerformanceReviews`, ETag optimistic concurrency (`428`/`412`), bulk RFC 4180 CSV import, server-side pagination, SVG analytics, multi-entity Fiori Elements V4 app + Launchpad hub, stdio MCP server ([`EMS/mcp/`](./EMS/mcp)), BTP CF templates, OpenAPI 3.0.2, and [`docs/interview-guide.md`](./docs/interview-guide.md). |
 | [`my-bookshop/`](./my-bookshop) | Earlier CAP starter project demonstrating basic catalog modeling, input validation, rounded overstock pricing, and unit tests. |
 
 ## What `EMS` Demonstrates for SAP CAP Developers

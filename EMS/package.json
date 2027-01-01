@@ -1,6 +1,6 @@
 {
   "name": "ems",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Employee Management System built with SAP Cloud Application Programming Model (CAP).",
   "license": "MIT",
   "repository": {
@@ -9,13 +9,13 @@
     "directory": "EMS"
   },
   "dependencies": {
-    "@sap/cds": "^9",
-    "express": "^4"
+    "@sap/cds": "^10.2.3",
+    "express": "^5.3.0"
   },
   "devDependencies": {
-    "@cap-js/sqlite": "^2",
-    "@eslint/js": "^9.39.5",
-    "@sap/cds-dk": "^9.9.8"
+    "@cap-js/sqlite": "^3.1.3",
+    "@eslint/js": "^10.0.1",
+    "@sap/cds-dk": "^10.2.2"
   },
   "scripts": {
     "start": "cds-serve",

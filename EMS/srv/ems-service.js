@@ -15,9 +15,11 @@ const { wouldCreateCycle, buildOrgTree } = require('./lib/org');
 const { REQUIRED_HEADERS, parseCsv } = require('./lib/csv-import');
 const {
   NorthwindError,
+  isMockMode,
   buildSyntheticEmail,
   fetchNorthwindEmployees,
   fetchNorthwindEmployee,
+  fetchNorthwindCustomers,
 } = require('./lib/northwind');
 
 module.exports = class EmployeeService extends cds.ApplicationService {
@@ -135,13 +137,15 @@ module.exports = class EmployeeService extends cds.ApplicationService {
     });
 
     this.after('CREATE', Employees, async (result, req) => {
-      if (!result?.ID) return;
+      // CAP v10 returns { affected } from CREATE; read created fields from req.data (keeping v9 fallback)
+      const entity = result?.ID ? result : req.data;
+      if (!entity?.ID) return;
       await recordAudit(
         req,
         'EMPLOYEE_CREATED',
         'Employees',
-        result.ID,
-        `Created ${result.employeeId || result.ID} (${result.role})`
+        entity.ID,
+        `Created ${entity.employeeId || entity.ID} (${entity.role})`
       );
     });
 
@@ -707,6 +711,94 @@ module.exports = class EmployeeService extends cds.ApplicationService {
         `Imported ${employeeId} (${remoteEmp.fullName}) from Northwind OData V4`
       );
       return SELECT.one.from(Employees).where({ ID: newId });
+    });
+
+    this.on('externalCustomers', async (req) => {
+      try {
+        return await fetchNorthwindCustomers({
+          ...northwindOpts(),
+          top: req.data.top,
+          skip: req.data.skip,
+          search: req.data.search,
+        });
+      } catch (err) {
+        if (err instanceof NorthwindError) return req.error(err.status, err.message);
+        throw err;
+      }
+    });
+
+    this.on('syncNorthwindEmployees', async (req) => {
+      const salary = Number(req.data.defaultSalary);
+      const roundedSalary = Number.isFinite(salary) ? round2(salary) : NaN;
+      if (!Number.isFinite(roundedSalary) || roundedSalary <= 0 || roundedSalary > 99999999.99) {
+        return req.error(400, 'defaultSalary must be between 0.01 and 99999999.99.');
+      }
+
+      const deptId = req.data.defaultDepartment_ID || null;
+      if (deptId) {
+        const dept = await SELECT.one.from(DbDepartments).columns('ID').where({ ID: deptId });
+        if (!dept) return req.error(400, `Department ${deptId} does not exist.`);
+      }
+
+      let remoteRows;
+      try {
+        remoteRows = await fetchNorthwindEmployees(northwindOpts());
+      } catch (err) {
+        if (err instanceof NorthwindError) return req.error(err.status, err.message);
+        throw err;
+      }
+
+      const existing = await SELECT.from(DbEmployees).columns('employeeId', 'email');
+      const seenIds = new Set(existing.map((e) => String(e.employeeId || '').toUpperCase()));
+      const seenEmails = new Set(existing.map((e) => String(e.email || '').toLowerCase()));
+
+      let importedCount = 0;
+      let skippedCount = 0;
+      for (const remoteEmp of remoteRows) {
+        const employeeId = `NW-${remoteEmp.northwindId}`;
+        const email = buildSyntheticEmail(remoteEmp);
+        if (seenIds.has(employeeId.toUpperCase()) || seenEmails.has(email)) {
+          skippedCount++;
+          continue;
+        }
+        try {
+          await INSERT.into(DbEmployees).entries({
+            ID: cds.utils.uuid(),
+            employeeId,
+            firstName: remoteEmp.firstName,
+            lastName: remoteEmp.lastName,
+            email,
+            role: remoteEmp.title,
+            status: 'Active',
+            hireDate: remoteEmp.hireDate,
+            salary: roundedSalary,
+            currency_code: 'USD',
+            department_ID: deptId,
+          });
+          seenIds.add(employeeId.toUpperCase());
+          seenEmails.add(email);
+          importedCount++;
+        } catch {
+          skippedCount++;
+        }
+      }
+
+      if (importedCount > 0) {
+        await recordAudit(
+          req,
+          'NORTHWIND_BULK_SYNC',
+          'Employees',
+          'NORTHWIND',
+          `Synced ${importedCount} of ${remoteRows.length} Northwind employees (${skippedCount} already present)`
+        );
+      }
+
+      return {
+        source: isMockMode(northwindOpts()) ? 'mock' : 'live',
+        totalRemote: remoteRows.length,
+        importedCount,
+        skippedCount,
+      };
     });
 
     // Organization chart (depth-first hierarchy view)

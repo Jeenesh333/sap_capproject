@@ -178,6 +178,38 @@ service EmployeeService @(path: '/api/ems') {
     email         : String(120)
   ) returns Employees;
 
+  type ExternalCustomer {
+    customerId   : String(16);
+    companyName  : String(120);
+    contactName  : String(80);
+    contactTitle : String(80);
+    city         : String(60);
+    country      : String(60);
+    phone        : String(40);
+  }
+
+  type ExternalCustomersPage {
+    source     : String(16);
+    totalCount : Integer;
+    items      : array of ExternalCustomer;
+  }
+
+  type NorthwindSyncResult {
+    source        : String(16);
+    totalRemote   : Integer;
+    importedCount : Integer;
+    skippedCount  : Integer;
+  }
+
+  @requires: ['Manager', 'HRAdmin']
+  function externalCustomers(top : Integer, skip : Integer, search : String(80)) returns ExternalCustomersPage;
+
+  @requires: 'HRAdmin'
+  action syncNorthwindEmployees(
+    defaultDepartment_ID : UUID,
+    defaultSalary        : Decimal(10, 2)
+  ) returns NorthwindSyncResult;
+
   type OrgNode {
     id                : UUID;
     employeeId        : String(16);

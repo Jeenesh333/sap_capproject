@@ -162,7 +162,7 @@
                   "type": "object",
                   "title": "Collection of AuditLogs",
                   "properties": {
-                    "@count": {
+                    "@odata.count": {
                       "$ref": "#/components/schemas/count"
                     },
                     "value": {
@@ -171,7 +171,7 @@
                         "$ref": "#/components/schemas/EmployeeService.AuditLogs"
                       }
                     },
-                    "@nextLink": {
+                    "@odata.nextLink": {
                       "type": "string",
                       "format": "uri",
                       "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
@@ -347,7 +347,7 @@
                   "type": "object",
                   "title": "Collection of Currencies",
                   "properties": {
-                    "@count": {
+                    "@odata.count": {
                       "$ref": "#/components/schemas/count"
                     },
                     "value": {
@@ -356,7 +356,7 @@
                         "$ref": "#/components/schemas/EmployeeService.Currencies"
                       }
                     },
-                    "@nextLink": {
+                    "@odata.nextLink": {
                       "type": "string",
                       "format": "uri",
                       "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
@@ -596,7 +596,7 @@
                   "type": "object",
                   "title": "Collection of Currencies_texts",
                   "properties": {
-                    "@count": {
+                    "@odata.count": {
                       "$ref": "#/components/schemas/count"
                     },
                     "value": {
@@ -605,7 +605,7 @@
                         "$ref": "#/components/schemas/EmployeeService.Currencies_texts"
                       }
                     },
-                    "@nextLink": {
+                    "@odata.nextLink": {
                       "type": "string",
                       "format": "uri",
                       "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
@@ -817,7 +817,7 @@
                   "type": "object",
                   "title": "Collection of Departments",
                   "properties": {
-                    "@count": {
+                    "@odata.count": {
                       "$ref": "#/components/schemas/count"
                     },
                     "value": {
@@ -826,7 +826,7 @@
                         "$ref": "#/components/schemas/EmployeeService.Departments"
                       }
                     },
-                    "@nextLink": {
+                    "@odata.nextLink": {
                       "type": "string",
                       "format": "uri",
                       "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
@@ -1233,7 +1233,7 @@
                   "type": "object",
                   "title": "Collection of Employees",
                   "properties": {
-                    "@count": {
+                    "@odata.count": {
                       "$ref": "#/components/schemas/count"
                     },
                     "value": {
@@ -1242,7 +1242,7 @@
                         "$ref": "#/components/schemas/EmployeeService.Employees"
                       }
                     },
-                    "@nextLink": {
+                    "@odata.nextLink": {
                       "type": "string",
                       "format": "uri",
                       "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
@@ -1532,7 +1532,7 @@
                   "type": "object",
                   "title": "Collection of Employees",
                   "properties": {
-                    "@count": {
+                    "@odata.count": {
                       "$ref": "#/components/schemas/count"
                     },
                     "value": {
@@ -1541,7 +1541,7 @@
                         "$ref": "#/components/schemas/EmployeeService.Employees"
                       }
                     },
-                    "@nextLink": {
+                    "@odata.nextLink": {
                       "type": "string",
                       "format": "uri",
                       "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
@@ -2240,7 +2240,7 @@
                   "type": "object",
                   "title": "Collection of Employees",
                   "properties": {
-                    "@count": {
+                    "@odata.count": {
                       "$ref": "#/components/schemas/count"
                     },
                     "value": {
@@ -2249,7 +2249,7 @@
                         "$ref": "#/components/schemas/EmployeeService.Employees"
                       }
                     },
-                    "@nextLink": {
+                    "@odata.nextLink": {
                       "type": "string",
                       "format": "uri",
                       "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
@@ -2440,7 +2440,7 @@
                   "type": "object",
                   "title": "Collection of LeaveRequests",
                   "properties": {
-                    "@count": {
+                    "@odata.count": {
                       "$ref": "#/components/schemas/count"
                     },
                     "value": {
@@ -2449,7 +2449,7 @@
                         "$ref": "#/components/schemas/EmployeeService.LeaveRequests"
                       }
                     },
-                    "@nextLink": {
+                    "@odata.nextLink": {
                       "type": "string",
                       "format": "uri",
                       "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
@@ -2762,7 +2762,7 @@
                   "type": "object",
                   "title": "Collection of PerformanceReviews",
                   "properties": {
-                    "@count": {
+                    "@odata.count": {
                       "$ref": "#/components/schemas/count"
                     },
                     "value": {
@@ -2771,7 +2771,7 @@
                         "$ref": "#/components/schemas/EmployeeService.PerformanceReviews"
                       }
                     },
-                    "@nextLink": {
+                    "@odata.nextLink": {
                       "type": "string",
                       "format": "uri",
                       "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
@@ -2949,7 +2949,7 @@
                   "type": "object",
                   "title": "Collection of LeaveRequests",
                   "properties": {
-                    "@count": {
+                    "@odata.count": {
                       "$ref": "#/components/schemas/count"
                     },
                     "value": {
@@ -2958,7 +2958,7 @@
                         "$ref": "#/components/schemas/EmployeeService.LeaveRequests"
                       }
                     },
-                    "@nextLink": {
+                    "@odata.nextLink": {
                       "type": "string",
                       "format": "uri",
                       "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
@@ -3555,7 +3555,7 @@
                   "type": "object",
                   "title": "Collection of PerformanceReviews",
                   "properties": {
-                    "@count": {
+                    "@odata.count": {
                       "$ref": "#/components/schemas/count"
                     },
                     "value": {
@@ -3564,7 +3564,7 @@
                         "$ref": "#/components/schemas/EmployeeService.PerformanceReviews"
                       }
                     },
-                    "@nextLink": {
+                    "@odata.nextLink": {
                       "type": "string",
                       "format": "uri",
                       "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
@@ -4603,7 +4603,7 @@
                   "type": "object",
                   "title": "Collection of SalaryHistory",
                   "properties": {
-                    "@count": {
+                    "@odata.count": {
                       "$ref": "#/components/schemas/count"
                     },
                     "value": {
@@ -4612,7 +4612,7 @@
                         "$ref": "#/components/schemas/EmployeeService.SalaryHistory"
                       }
                     },
-                    "@nextLink": {
+                    "@odata.nextLink": {
                       "type": "string",
                       "format": "uri",
                       "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
@@ -4818,7 +4818,7 @@
                   "type": "object",
                   "title": "Collection of DepartmentSummaryItem",
                   "properties": {
-                    "@count": {
+                    "@odata.count": {
                       "$ref": "#/components/schemas/count"
                     },
                     "value": {
@@ -4832,7 +4832,7 @@
                         "nullable": true
                       }
                     },
-                    "@nextLink": {
+                    "@odata.nextLink": {
                       "type": "string",
                       "format": "uri",
                       "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
@@ -4932,6 +4932,71 @@
         }
       }
     },
+    "/externalCustomers": {
+      "get": {
+        "summary": "Invokes function externalCustomers",
+        "tags": [
+          "Service Operations"
+        ],
+        "parameters": [
+          {
+            "required": false,
+            "in": "query",
+            "name": "@top",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "nullable": true,
+              "default": "null"
+            }
+          },
+          {
+            "required": false,
+            "in": "query",
+            "name": "@skip",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "nullable": true,
+              "default": "null"
+            }
+          },
+          {
+            "required": false,
+            "in": "query",
+            "name": "@search",
+            "description": "String value needs to be enclosed in single quotes",
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "nullable": true,
+              "pattern": "^(null|'([^']|'')*')$",
+              "default": "null"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/EmployeeService.ExternalCustomersPage"
+                    }
+                  ],
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/error"
+          }
+        }
+      }
+    },
     "/externalEmployees": {
       "get": {
         "summary": "Invokes function externalEmployees",
@@ -4948,7 +5013,7 @@
                   "type": "object",
                   "title": "Collection of ExternalEmployee",
                   "properties": {
-                    "@count": {
+                    "@odata.count": {
                       "$ref": "#/components/schemas/count"
                     },
                     "value": {
@@ -4962,7 +5027,7 @@
                         "nullable": true
                       }
                     },
-                    "@nextLink": {
+                    "@odata.nextLink": {
                       "type": "string",
                       "format": "uri",
                       "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
@@ -5124,7 +5189,7 @@
                   "type": "object",
                   "title": "Collection of LeaveConflictItem",
                   "properties": {
-                    "@count": {
+                    "@odata.count": {
                       "$ref": "#/components/schemas/count"
                     },
                     "value": {
@@ -5138,7 +5203,7 @@
                         "nullable": true
                       }
                     },
-                    "@nextLink": {
+                    "@odata.nextLink": {
                       "type": "string",
                       "format": "uri",
                       "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
@@ -5170,7 +5235,7 @@
                   "type": "object",
                   "title": "Collection of OrgNode",
                   "properties": {
-                    "@count": {
+                    "@odata.count": {
                       "$ref": "#/components/schemas/count"
                     },
                     "value": {
@@ -5184,7 +5249,7 @@
                         "nullable": true
                       }
                     },
-                    "@nextLink": {
+                    "@odata.nextLink": {
                       "type": "string",
                       "format": "uri",
                       "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
@@ -5196,6 +5261,70 @@
           },
           "4XX": {
             "$ref": "#/components/responses/error"
+          }
+        }
+      }
+    },
+    "/syncNorthwindEmployees": {
+      "post": {
+        "summary": "Invokes action syncNorthwindEmployees",
+        "tags": [
+          "Service Operations"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/EmployeeService.NorthwindSyncResult"
+                    }
+                  ],
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/error"
+          }
+        },
+        "requestBody": {
+          "description": "Action parameters",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "defaultDepartment_ID": {
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "01234567-89ab-cdef-0123-456789abcdef",
+                    "nullable": true
+                  },
+                  "defaultSalary": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "format": "decimal",
+                        "multipleOf": 0.01,
+                        "maximum": 99999999.99,
+                        "minimum": -99999999.99
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "example": 0,
+                    "x-sap-precision": 10,
+                    "x-sap-scale": 2,
+                    "nullable": true
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -5228,7 +5357,7 @@
                   "type": "object",
                   "title": "Collection of UpcomingLeaveItem",
                   "properties": {
-                    "@count": {
+                    "@odata.count": {
                       "$ref": "#/components/schemas/count"
                     },
                     "value": {
@@ -5242,7 +5371,7 @@
                         "nullable": true
                       }
                     },
-                    "@nextLink": {
+                    "@odata.nextLink": {
                       "type": "string",
                       "format": "uri",
                       "description": "URL of the next page in server-driven paging, see [Server-driven Paging](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_ServerDrivenPaging)"
@@ -5390,7 +5519,7 @@
               "$ref": "#/components/schemas/EmployeeService.Currencies_texts"
             }
           },
-          "texts@count": {
+          "texts@odata.count": {
             "$ref": "#/components/schemas/count"
           },
           "localized": {
@@ -5684,7 +5813,7 @@
               "$ref": "#/components/schemas/EmployeeService.Employees"
             }
           },
-          "employees@count": {
+          "employees@odata.count": {
             "$ref": "#/components/schemas/count"
           }
         }
@@ -6080,7 +6209,7 @@
               "$ref": "#/components/schemas/EmployeeService.Employees"
             }
           },
-          "directReports@count": {
+          "directReports@odata.count": {
             "$ref": "#/components/schemas/count"
           },
           "leaveRequests": {
@@ -6089,7 +6218,7 @@
               "$ref": "#/components/schemas/EmployeeService.LeaveRequests"
             }
           },
-          "leaveRequests@count": {
+          "leaveRequests@odata.count": {
             "$ref": "#/components/schemas/count"
           },
           "reviews": {
@@ -6098,7 +6227,7 @@
               "$ref": "#/components/schemas/EmployeeService.PerformanceReviews"
             }
           },
-          "reviews@count": {
+          "reviews@odata.count": {
             "$ref": "#/components/schemas/count"
           },
           "fullName": {
@@ -6309,6 +6438,74 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EmployeeService.LeaveRequests-create"
+            }
+          }
+        }
+      },
+      "EmployeeService.ExternalCustomer": {
+        "title": "ExternalCustomer",
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "maxLength": 16,
+            "nullable": true
+          },
+          "companyName": {
+            "type": "string",
+            "maxLength": 120,
+            "nullable": true
+          },
+          "contactName": {
+            "type": "string",
+            "maxLength": 80,
+            "nullable": true
+          },
+          "contactTitle": {
+            "type": "string",
+            "maxLength": 80,
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 60,
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 60,
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40,
+            "nullable": true
+          }
+        }
+      },
+      "EmployeeService.ExternalCustomersPage": {
+        "title": "ExternalCustomersPage",
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "maxLength": 16,
+            "nullable": true
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/EmployeeService.ExternalCustomer"
+                }
+              ],
+              "nullable": true
             }
           }
         }
@@ -6702,6 +6899,32 @@
           "reviewerNote": {
             "type": "string",
             "maxLength": 200,
+            "nullable": true
+          }
+        }
+      },
+      "EmployeeService.NorthwindSyncResult": {
+        "title": "NorthwindSyncResult",
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "maxLength": 16,
+            "nullable": true
+          },
+          "totalRemote": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "importedCount": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "skippedCount": {
+            "type": "integer",
+            "format": "int32",
             "nullable": true
           }
         }
@@ -7308,7 +7531,7 @@
       "search": {
         "name": "$search",
         "in": "query",
-        "description": "Search items by search phrases, see [Searching](http://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part1-protocol.html#sec_SystemQueryOptionsearch)",
+        "description": "Search items by search phrases, see [Searching](https://url.sap/odata-search)",
         "schema": {
           "type": "string"
         }
