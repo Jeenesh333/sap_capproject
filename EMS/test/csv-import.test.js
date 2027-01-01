@@ -1,6 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { parseCsv, MAX_IMPORT_ROWS, REQUIRED_HEADERS } = require('../srv/lib/csv-import');
+const { parseCsv, MAX_IMPORT_ROWS, MAX_IMPORT_BYTES, REQUIRED_HEADERS } = require('../srv/lib/csv-import');
 
 describe('EMS srv/lib/csv-import', () => {
   it('parses RFC 4180 CSV with quoted commas, escaped quotes, CRLF, and blank lines', () => {
@@ -29,6 +29,7 @@ describe('EMS srv/lib/csv-import', () => {
     const header = REQUIRED_HEADERS.join(',');
     const tooMany = [header, ...Array.from({ length: MAX_IMPORT_ROWS + 1 }, (_, i) => `E-${i},A,B,e${i}@example.com,Dev,2026-01-01,50000,ENG`)].join('\n');
     assert.throws(() => parseCsv(tooMany), /maximum/i);
+    assert.throws(() => parseCsv(`${header}\n${'x'.repeat(MAX_IMPORT_BYTES)}`), /maximum size/i);
   });
 
   it('supports BOM-prefixed UTF-8 headers and LF line endings', () => {

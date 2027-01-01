@@ -5,7 +5,9 @@
 
 An open-source reference repository built with the [SAP Cloud Application Programming Model (CAP)](https://cap.cloud.sap/docs/) demonstrating practical, reusable patterns for enterprise Node.js/OData V4 services, SAP BTP Cloud Foundry deployment templates, and Claude / Joule Studio integration.
 
-![EMS Web Dashboard](./docs/screenshots/ems-dashboard.png)
+![EMS Portal Launchpad](./docs/screenshots/ems-launchpad.png)
+
+![EMS Analytics & Leave Conflicts](./docs/screenshots/ems-analytics.png)
 
 ## Projects
 
@@ -33,14 +35,16 @@ See [`docs/architecture.md`](./docs/architecture.md) for the BTP reference archi
 
 ```mermaid
 flowchart LR
-  UI["Web Dashboard (app/index.html) / Fiori Preview / requests.http"] -->|Basic Auth in dev| Auth["CAP Auth (@requires / @restrict)"]
+  Hub["Portal Launchpad (launchpad.html)"] --> Portal["EMS Portal (app/index.html)"]
+  Hub --> FE["Fiori Elements V4 (Employees, Depts, Leaves, Reviews)"]
+  MCP["MCP Server (EMS/mcp/server.js)"] -->|stdio -> HTTP| Auth
+  Portal -->|Basic Auth dev / ETag If-Match| Auth["CAP Auth (@requires / @restrict / XSUAA)"]
+  FE -->|OData V4| Auth
   Auth --> Service["EmployeeService (/api/ems)"]
-  Service --> Validation["Validation & Lifecycle Handlers"]
-  Service --> Analytics["HR Analytics Functions"]
-  Service --> Audit["AuditLogger"]
-  Validation --> DB[("SQLite (in-memory / local)")]
-  Analytics --> DB
-  Audit --> DB
+  Service --> Core["Org Chart, Draft Reviews, Bulk CSV, Analytics & Audit"]
+  Service --> NW["Northwind OData V4 Mashup"]
+  Core --> DB[("SQLite (dev) / HANA Cloud (prod)")]
+  Core -.->|post-commit events| Mesh["SAP Event Mesh (prod)"]
 ```
 
 ## Quick Start (`EMS`)

@@ -36,8 +36,8 @@ All notable changes to this repository are documented in this file.
 - `EMS`: expanded `EMS/test/fiori-app.test.js` to verify `index.html`, `manifest.json`, every `{{...}}` and `{i18n>...}` key, and compiled EDMX V4 output (`Core.OperationAvailable`, `Measures.ISOCurrency`, `UI.Hidden`).
 
 ### Changed
-- `EMS`: set `flexEnabled: false` (prevents `/sap/bc/lrep` 404s in local dev without FLP) and removed redundant `entitySet` properties in `manifest.json`.
-- `EMS`: bumped `EMS/package.json`, `EMS/mta.yaml`, and `manifest.json` to `1.6.0`, regenerated `EMS/docs/EmployeeService.openapi3.json`, and updated `README.md` and `EMS/README.md`.
+- `EMS`: restored `flexEnabled: true` (matching `variantManagement: "Page"`) with `LocalStorageConnector` in `index.html`, converted `fullName` to a native CDS expression (`$filter`/`$orderby`-ready), and added element-level `@title` labels.
+- `EMS`: removed redundant `entitySet` properties in `manifest.json`, bumped `EMS/package.json`, `EMS/mta.yaml`, and `manifest.json` to `1.6.0`, regenerated `EMS/docs/EmployeeService.openapi3.json`, and updated `README.md` and `EMS/README.md`.
 
 ## [1.5.0] - 2026-12-31
 

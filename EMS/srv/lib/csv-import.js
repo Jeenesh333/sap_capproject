@@ -1,4 +1,5 @@
 const MAX_IMPORT_ROWS = 200;
+const MAX_IMPORT_BYTES = 256 * 1024;
 const REQUIRED_HEADERS = Object.freeze([
   'employeeId',
   'firstName',
@@ -11,7 +12,11 @@ const REQUIRED_HEADERS = Object.freeze([
 ]);
 
 function parseCsvRecords(rawText) {
-  const text = String(rawText ?? '').replace(/^\uFEFF/, '');
+  const raw = String(rawText ?? '');
+  if (Buffer.byteLength(raw, 'utf8') > MAX_IMPORT_BYTES) {
+    throw new Error(`CSV input exceeds maximum size of ${MAX_IMPORT_BYTES} bytes.`);
+  }
+  const text = raw.replace(/^\uFEFF/, '');
   if (!text.trim()) {
     throw new Error('CSV input is empty.');
   }
@@ -97,6 +102,7 @@ function parseCsv(rawText) {
 
 module.exports = {
   MAX_IMPORT_ROWS,
+  MAX_IMPORT_BYTES,
   REQUIRED_HEADERS,
   parseCsv,
 };
