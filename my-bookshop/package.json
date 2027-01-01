@@ -11,7 +11,8 @@
     "sqlite3": "^5.1.7"
   },
   "scripts": {
-    "start": "cds-serve"
+    "start": "cds-serve",
+    "test": "node --test test/service.test.js"
   },
   "cds": {
     "requires": {

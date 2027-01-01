@@ -1,6 +1,6 @@
 {
   "name": "ems",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Employee Management System built with SAP Cloud Application Programming Model (CAP).",
   "license": "MIT",
   "repository": {
@@ -21,10 +21,16 @@
     "start": "cds-serve",
     "watch": "cds watch",
     "build": "cds build",
-    "test": "node --test test/ems-service.test.js"
+    "openapi": "cds compile srv/ems-service.cds --to openapi -o docs",
+    "mcp": "node mcp/server.js",
+    "test": "node --test test/*.test.js"
   },
   "cds": {
     "requires": {
+      "Northwind": {
+        "url": "https://services.odata.org/V4/Northwind/Northwind.svc/",
+        "timeoutMs": 8000
+      },
       "[development]": {
         "auth": {
           "kind": "mocked",

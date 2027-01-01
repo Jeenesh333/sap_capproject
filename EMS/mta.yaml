@@ -1,0 +1,75 @@
+# NOTE: Deployment template only (not tested on a live SAP BTP subaccount).
+# Before running `mbt build` / `cf deploy`:
+#   1. Install production adapters: `npm add @cap-js/hana @sap/xssec`
+#   2. Move or remove synthetic CSV seed files in `db/data/` before targeting production HANA.
+#   3. Role collection names in `xs-security.json` (`EMS_Employee`, `EMS_Manager`, `EMS_HRAdmin`)
+#      are subaccount-global; suffix them per space if deploying to multiple spaces in one subaccount.
+_schema-version: "3.2"
+ID: ems
+version: 2.0.0
+description: "Employee Management System (SAP CAP v9) — BTP Cloud Foundry deployment template"
+
+parameters:
+  enable-parallel-deployments: true
+
+build-parameters:
+  before-all:
+    - builder: custom
+      commands:
+        - npm ci --include=dev
+        - npx cds build --production
+
+modules:
+  - name: ems-srv
+    type: nodejs
+    path: gen/srv
+    parameters:
+      instances: 1
+      buildpack: nodejs_buildpack
+      health-check-type: http
+      health-check-http-endpoint: /health/ready
+    build-parameters:
+      builder: npm-ci
+    provides:
+      - name: srv-api
+        properties:
+          srv-url: ${default-url}
+    requires:
+      - name: ems-db
+      - name: ems-auth
+
+  - name: ems-db-deployer
+    type: hdb
+    path: gen/db
+    parameters:
+      buildpack: nodejs_buildpack
+    requires:
+      - name: ems-db
+
+resources:
+  - name: ems-db
+    type: com.sap.xs.hdi-container
+    parameters:
+      service: hana
+      service-plan: hdi-shared
+
+  - name: ems-auth
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: xsuaa
+      service-plan: application
+      path: ./xs-security.json
+      config:
+        xsappname: ems-${org}-${space}
+        tenant-mode: dedicated
+
+  # Optional: SAP BTP Destination service for routing Northwind OData V4 through a managed destination
+  # instead of calling https://services.odata.org directly. To enable, uncomment below, bind
+  # `ems-destination` under `modules[ems-srv].requires`, configure a `Northwind` destination
+  # (URL: https://services.odata.org/V4/Northwind/Northwind.svc/) in the BTP subaccount cockpit,
+  # and replace the direct fetch client with a destination-aware client (e.g., @sap-cloud-sdk/http-client).
+  # - name: ems-destination
+  #   type: org.cloudfoundry.managed-service
+  #   parameters:
+  #     service: destination
+  #     service-plan: lite
